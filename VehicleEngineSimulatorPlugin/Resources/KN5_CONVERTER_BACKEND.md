@@ -33,6 +33,8 @@ The bridge only builds and validates commands. It does not execute arbitrary ext
 ## Limitations
 
 - Protected/encrypted KN5 is refused; no decryption is attempted.
+- The native reader rejects files larger than 512 MiB, individual textures larger than 128 MiB, aggregate texture data larger than 256 MiB, more than 2,000,000 vertices, more than 6,000,000 indices, more than 262,144 bones, more than 100,000 nodes, or hierarchy deeper than 128 levels. These limits prevent untrusted counts from driving unbounded allocations; exceeding them is an import error, not a partial/successful read.
+- Vertex attributes and transforms must be finite, mesh indices and material IDs must be in range, and unrecognized bytes after the node tree are rejected.
 - The converter is an external Python two-step backend, not yet an in-process C++ parser.
 - Unreal Python Editor Script and glTF/Interchange support must be enabled in the target UE project.
 - The supplied backend has its own documented limitations, including some animation, CSP extension, packed physics data, and rotation handling cases.
