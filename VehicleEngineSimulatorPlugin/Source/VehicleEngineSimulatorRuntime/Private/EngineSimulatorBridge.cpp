@@ -9,11 +9,7 @@ void UEngineSimulatorBridge::Configure(const FEngineSimulatorSource& InSource, c
 {
     Source = InSource;
     OutputCurve = InCurve;
-    for (FEngineOutputPoint& Point : OutputCurve)
-    {
-        Point.RecalculatePower();
-    }
-    OutputCurve.Sort([](const FEngineOutputPoint& A, const FEngineOutputPoint& B) { return A.RPM < B.RPM; });
+    RecalculateOutputCurve(OutputCurve, EEngineDataSource::Unknown, true);
 }
 
 bool UEngineSimulatorBridge::GetTorqueAndPowerAtRPM(float RPM, float& OutTorqueNm, float& OutPowerKw) const
@@ -50,4 +46,64 @@ bool UEngineSimulatorBridge::GetTorqueAndPowerAtRPM(float RPM, float& OutTorqueN
 
     OutPowerKw = OutTorqueNm * RPM * 2.0f * PI / 60000.0f;
     return true;
+}
+
+FEngineOutputSummary UEngineSimulatorBridge::CalculateOutputSummary(const TArray<FEngineOutputPoint>& Curve)
+{
+    FEngineOutputSummary Summary;
+    if (Curve.Num() == 0) return Summary;
+
+    bool bHasSource = false;
+    EEngineDataSource FirstSource = EEngineDataSource::Unknown;
+    float LowestRpm = TNumericLimits<float>::Max();
+    for (const FEngineOutputPoint& Point : Curve)
+    {
+        const float Rpm = FMath::Max(0.0f, Point.RPM);
+        const float Torque = FMath::Max(0.0f, Point.TorqueNm);
+        const float Power = Torque * Rpm * 2.0f * PI / 60000.0f;
+        Summary.MaximumRpm = FMath::Max(Summary.MaximumRpm, Rpm);
+        if (Rpm > 0.0f && Rpm < LowestRpm) LowestRpm = Rpm;
+        if (Torque > Summary.PeakTorqueNm)
+        {
+            Summary.PeakTorqueNm = Torque;
+            Summary.PeakTorqueRpm = Rpm;
+        }
+        if (Power > Summary.PeakPowerKw)
+        {
+            Summary.PeakPowerKw = Power;
+            Summary.PeakPowerRpm = Rpm;
+        }
+        if (!bHasSource)
+        {
+            FirstSource = Point.DataSource;
+            bHasSource = true;
+        }
+        else if (FirstSource != Point.DataSource)
+        {
+            Summary.bContainsMixedSources = true;
+        }
+    }
+    Summary.IdleRpm = LowestRpm == TNumericLimits<float>::Max() ? 0.0f : LowestRpm;
+    Summary.Source = Summary.bContainsMixedSources ? EEngineDataSource::Unknown : FirstSource;
+    return Summary;
+}
+
+void UEngineSimulatorBridge::RecalculateOutputCurve(TArray<FEngineOutputPoint>& Curve, EEngineDataSource Source, bool bPreserveUserEditedPoints)
+{
+    for (FEngineOutputPoint& Point : Curve)
+    {
+        if (bPreserveUserEditedPoints && Point.bUserEdited)
+        {
+            Point.RecalculatePower();
+            continue;
+        }
+        Point.RPM = FMath::Max(0.0f, Point.RPM);
+        Point.TorqueNm = FMath::Max(0.0f, Point.TorqueNm);
+        Point.DataSource = Source;
+        Point.RecalculatePower();
+    }
+    Curve.Sort([](const FEngineOutputPoint& A, const FEngineOutputPoint& B)
+    {
+        return A.RPM < B.RPM;
+    });
 }

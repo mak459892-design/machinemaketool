@@ -8,6 +8,15 @@
 #include "EngineSimulatorScriptAnalyzer.h"
 #include "VehicleDataTypes.generated.h"
 
+UENUM(BlueprintType)
+enum class EEngineDataSource : uint8
+{
+    Unknown,
+    EngineSimulatorCalculated,
+    MachineMakeEstimated,
+    UserEdited
+};
+
 USTRUCT(BlueprintType)
 struct FEngineOutputPoint
 {
@@ -22,10 +31,46 @@ struct FEngineOutputPoint
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Output")
     float PowerKw = 0.0f;
 
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Engine Output")
+    EEngineDataSource DataSource = EEngineDataSource::Unknown;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Engine Output")
+    bool bUserEdited = false;
+
     void RecalculatePower()
     {
         PowerKw = TorqueNm * RPM * 2.0f * PI / 60000.0f;
     }
+};
+
+USTRUCT(BlueprintType)
+struct FEngineOutputSummary
+{
+    GENERATED_BODY()
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Output")
+    float PeakTorqueNm = 0.0f;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Output")
+    float PeakTorqueRpm = 0.0f;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Output")
+    float PeakPowerKw = 0.0f;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Output")
+    float PeakPowerRpm = 0.0f;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Output")
+    float IdleRpm = 0.0f;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Output")
+    float MaximumRpm = 0.0f;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Output")
+    EEngineDataSource Source = EEngineDataSource::Unknown;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Output")
+    bool bContainsMixedSources = false;
 };
 
 USTRUCT(BlueprintType)
@@ -200,6 +245,9 @@ public:
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Engine Output")
     TArray<FEngineOutputPoint> EngineOutputCurve;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Output")
+    FEngineOutputSummary EngineOutputSummary;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Powertrain")
     EVehicleDriveType DriveType = EVehicleDriveType::FR;

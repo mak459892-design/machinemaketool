@@ -4,6 +4,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 data = (ROOT / "Source/VehicleEngineSimulatorRuntime/Public/VehicleDataTypes.h").read_text(encoding="utf-8")
+bridge_h = (ROOT / "Source/VehicleEngineSimulatorRuntime/Public/EngineSimulatorBridge.h").read_text(encoding="utf-8")
+bridge_cpp = (ROOT / "Source/VehicleEngineSimulatorRuntime/Private/EngineSimulatorBridge.cpp").read_text(encoding="utf-8")
 analyzer_h = (ROOT / "Source/VehicleEngineSimulatorRuntime/Public/EngineSimulatorScriptAnalyzer.h").read_text(encoding="utf-8")
 analyzer_cpp = (ROOT / "Source/VehicleEngineSimulatorRuntime/Private/EngineSimulatorScriptAnalyzer.cpp").read_text(encoding="utf-8")
 export = (ROOT / "Source/VehicleEngineSimulatorRuntime/Private/VehicleExportService.cpp").read_text(encoding="utf-8")
@@ -16,6 +18,10 @@ for needle in ("FEngineSimulatorAuthoringData", "EngineSimulatorRuntimeRoot", "E
     assert needle in data, needle
 for needle in ("EngineSimulatorSourceScript", "EngineSimulatorAnalysis", "EngineSimulatorAnalysisUtc"):
     assert needle in data, needle
+for needle in ("EEngineDataSource", "FEngineOutputSummary", "bUserEdited", "EngineOutputSummary"):
+    assert needle in data, needle
+for needle in ("CalculateOutputSummary", "RecalculateOutputCurve", "mixed_sources"):
+    assert needle in bridge_h or needle in bridge_cpp or needle in export, needle
 for needle in ("AnalyzeScriptText", "HasParameter", "bSyntaxValid", "UnsupportedParameters", "Unbalanced braces"):
     assert needle in analyzer_h or needle in analyzer_cpp, needle
 for needle in ("engine_simulator_settings", "compression_ratio", "engine_simulator_sync_state", "engine_simulator_analysis_hash", "engine_simulator_analysis_unsupported_parameters"):

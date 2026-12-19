@@ -124,3 +124,5 @@ Engine Simulatorのプロセス起動だけではスクリプト読み込み・�
 追加修正として、`UEngineSimulatorScriptAnalyzer`をRuntimeへ追加しました。`.mr`本文を元のまま保持し、node宣言、node内のparameter、値の生文字列、単位名、行番号、ソースCRCを抽出します。文字列を考慮したコメント除去、波括弧・丸括弧・角括弧の対応、未終了文字列、node不在を検証し、構文エラーがある場合はEngine Simulator用書き出しを拒否します。解析結果と元スクリプトは`UVehicleDataAsset`へ保存され、JSON出力にも解析ハッシュ、構文検証結果、未対応パラメータ一覧を含めます。
 
 この解析器はEngine Simulatorのコンパイラそのものではなく、提供Runtimeの完全な文法・型検証を代替しません。したがって、解析成功はEngine Simulator本体でのコンパイル成功や計算成功を意味しません。また、解析結果から存在しないnodeやparameterを生成する変換は行っていません。
+
+エンジン出力曲線には`EngineSimulatorCalculated`、`MachineMakeEstimated`、`UserEdited`、`Unknown`の出所を保持できるようにしました。各点のPowerはトルクとRPMから再計算し、最大トルク・最大出力・発生RPM・アイドルRPM・最高RPMを`FEngineOutputSummary`へ集計します。ユーザー編集済みの点は再計算時にトルク値を上書きせず、出力JSONにも出所と編集状態を保存します。実際のEngine Simulator計算結果を取得できていない場合に、推定値を計算値へ格上げする処理はありません。

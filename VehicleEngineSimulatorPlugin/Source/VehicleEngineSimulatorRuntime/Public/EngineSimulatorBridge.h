@@ -31,6 +31,12 @@ public:
     UFUNCTION(BlueprintCallable, Category="Engine Simulator")
     bool GetTorqueAndPowerAtRPM(float RPM, float& OutTorqueNm, float& OutPowerKw) const;
 
+    UFUNCTION(BlueprintCallable, Category="Engine Output")
+    static FEngineOutputSummary CalculateOutputSummary(const TArray<FEngineOutputPoint>& Curve);
+
+    UFUNCTION(BlueprintCallable, Category="Engine Output")
+    static void RecalculateOutputCurve(UPARAM(ref) TArray<FEngineOutputPoint>& Curve, EEngineDataSource Source, bool bPreserveUserEditedPoints = true);
+
     UFUNCTION(BlueprintCallable, Category="Engine Simulator")
     FEngineSimulatorSource GetSource() const { return Source; }
 

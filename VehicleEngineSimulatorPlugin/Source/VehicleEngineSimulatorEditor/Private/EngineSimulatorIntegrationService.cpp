@@ -1,4 +1,5 @@
 #include "EngineSimulatorIntegrationService.h"
+#include "EngineSimulatorBridge.h"
 
 #include "HAL/FileManager.h"
 #include "HAL/PlatformProcess.h"
@@ -192,6 +193,9 @@ FEngineSimulatorExportResult UEngineSimulatorIntegrationService::ExportForReview
         Result.Errors.Add(TEXT("Failed to write generated Engine Simulator main.mr."));
         return Result;
     }
+
+    UEngineSimulatorBridge::RecalculateOutputCurve(VehicleAsset->EngineOutputCurve, EEngineDataSource::Unknown, true);
+    VehicleAsset->EngineOutputSummary = UEngineSimulatorBridge::CalculateOutputSummary(VehicleAsset->EngineOutputCurve);
 
     Result.GeneratedScriptFile = GeneratedScript;
     Result.GeneratedMainFile = GeneratedMain;

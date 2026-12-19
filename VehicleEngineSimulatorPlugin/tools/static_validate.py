@@ -63,6 +63,8 @@ for invariant in ["GetFuelMassKg", "FuelCenterOfMass", "TankLocalPosition", "Cur
 bridge_h = (ROOT / "Source/VehicleEngineSimulatorRuntime/Public/EngineSimulatorBridge.h").read_text()
 if "ScriptFile" not in bridge_h or "EngineNode" not in bridge_h:
     errors.append("Engine Simulator source contract is incomplete")
+if "CalculateOutputSummary" not in bridge_h or "RecalculateOutputCurve" not in bridge_h:
+    errors.append("engine output provenance contract is incomplete")
 
 authoring_h = (ROOT / "Source/VehicleEngineSimulatorRuntime/Public/VehicleAuthoringData.h").read_text()
 for invariant in ["FTransmissionData", "FSuspensionCornerData", "FTireData", "FBrakeData", "FAerodynamicsData", "FVehiclePartData", "FTelemetryChannel"]:

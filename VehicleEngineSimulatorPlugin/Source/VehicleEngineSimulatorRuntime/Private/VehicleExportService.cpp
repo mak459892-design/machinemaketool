@@ -46,6 +46,15 @@ bool FVehicleExportService::ExportJson(const UVehicleDataAsset& Asset, const FVe
 
     if (Options.bIncludeEngineOutput)
     {
+        TSharedPtr<FJsonObject> Summary = MakeShared<FJsonObject>();
+        Summary->SetNumberField(TEXT("peak_torque_nm"), Asset.EngineOutputSummary.PeakTorqueNm);
+        Summary->SetNumberField(TEXT("peak_torque_rpm"), Asset.EngineOutputSummary.PeakTorqueRpm);
+        Summary->SetNumberField(TEXT("peak_power_kw"), Asset.EngineOutputSummary.PeakPowerKw);
+        Summary->SetNumberField(TEXT("peak_power_rpm"), Asset.EngineOutputSummary.PeakPowerRpm);
+        Summary->SetNumberField(TEXT("idle_rpm"), Asset.EngineOutputSummary.IdleRpm);
+        Summary->SetNumberField(TEXT("maximum_rpm"), Asset.EngineOutputSummary.MaximumRpm);
+        Summary->SetBoolField(TEXT("mixed_sources"), Asset.EngineOutputSummary.bContainsMixedSources);
+        Root->SetObjectField(TEXT("engine_output_summary"), Summary);
         TArray<TSharedPtr<FJsonValue>> Curve;
         for (const FEngineOutputPoint& Point : Asset.EngineOutputCurve)
         {
@@ -53,6 +62,8 @@ bool FVehicleExportService::ExportJson(const UVehicleDataAsset& Asset, const FVe
             Item->SetNumberField(TEXT("rpm"), Point.RPM);
             Item->SetNumberField(TEXT("torque_nm"), Point.TorqueNm);
             Item->SetNumberField(TEXT("power_kw"), Point.PowerKw);
+            Item->SetBoolField(TEXT("user_edited"), Point.bUserEdited);
+            Item->SetNumberField(TEXT("data_source"), static_cast<int32>(Point.DataSource));
             Curve.Add(MakeShared<FJsonValueObject>(Item));
         }
         Root->SetArrayField(TEXT("engine_output_curve"), Curve);
