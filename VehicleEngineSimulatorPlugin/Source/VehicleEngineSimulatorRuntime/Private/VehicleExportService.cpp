@@ -1,0 +1,115 @@
+#include "VehicleExportService.h"
+#include "Dom/JsonObject.h"
+#include "Misc/FileHelper.h"
+#include "Serialization/JsonSerializer.h"
+
+namespace
+{
+    TSharedPtr<FJsonObject> MakeNumberObject(const TCHAR* Key, double Value)
+    {
+        TSharedPtr<FJsonObject> Object = MakeShared<FJsonObject>();
+        Object->SetNumberField(Key, Value);
+        return Object;
+    }
+}
+
+bool FVehicleExportService::ExportJson(const UVehicleDataAsset& Asset, const FVehicleExportOptions& Options, FString& OutJson, FString& OutError)
+{
+    TSharedPtr<FJsonObject> Root = MakeShared<FJsonObject>();
+    Root->SetNumberField(TEXT("data_version"), Asset.DataVersion);
+    Root->SetStringField(TEXT("display_name"), Asset.DisplayName.ToString());
+    Root->SetNumberField(TEXT("base_dry_mass_kg"), Asset.BaseDryMassKg);
+    Root->SetStringField(TEXT("engine_simulator_script"), Asset.EngineSimulatorScriptFile);
+    Root->SetStringField(TEXT("engine_simulator_node"), Asset.EngineSimulatorEngineNode);
+
+    if (Options.bIncludeEngineOutput)
+    {
+        TArray<TSharedPtr<FJsonValue>> Curve;
+        for (const FEngineOutputPoint& Point : Asset.EngineOutputCurve)
+        {
+            TSharedPtr<FJsonObject> Item = MakeShared<FJsonObject>();
+            Item->SetNumberField(TEXT("rpm"), Point.RPM);
+            Item->SetNumberField(TEXT("torque_nm"), Point.TorqueNm);
+            Item->SetNumberField(TEXT("power_kw"), Point.PowerKw);
+            Curve.Add(MakeShared<FJsonValueObject>(Item));
+        }
+        Root->SetArrayField(TEXT("engine_output_curve"), Curve);
+    }
+
+    if (Options.bIncludeFuelAndMass)
+    {
+        TArray<TSharedPtr<FJsonValue>> Tanks;
+        for (const FFuelTankDefinition& Tank : Asset.FuelTanks)
+        {
+            TSharedPtr<FJsonObject> Item = MakeShared<FJsonObject>();
+            Item->SetNumberField(TEXT("maximum_liters"), Tank.MaximumFuelLiters);
+            Item->SetNumberField(TEXT("initial_liters"), Tank.InitialFuelLiters);
+            Item->SetNumberField(TEXT("density_kg_per_liter"), Tank.FuelDensityKgPerLiter);
+            Item->SetNumberField(TEXT("dry_mass_kg"), Tank.TankDryMassKg);
+            Item->SetStringField(TEXT("position"), Tank.TankLocalPosition.ToString());
+            Tanks.Add(MakeShared<FJsonValueObject>(Item));
+        }
+        Root->SetArrayField(TEXT("fuel_tanks"), Tanks);
+    }
+
+    if (Options.bIncludeTuningVariants)
+    {
+        TArray<TSharedPtr<FJsonValue>> Variants;
+        for (const FVehicleTuningVariant& Variant : Asset.TuningVariants)
+        {
+            TSharedPtr<FJsonObject> Item = MakeShared<FJsonObject>();
+            Item->SetStringField(TEXT("name"), Variant.VariantName.ToString());
+            Item->SetStringField(TEXT("parent"), Variant.ParentAssetPath);
+            Item->SetNumberField(TEXT("engine_power_multiplier"), Variant.EnginePowerMultiplier);
+            Item->SetNumberField(TEXT("final_drive_multiplier"), Variant.FinalDriveMultiplier);
+            Item->SetNumberField(TEXT("suspension_rate_multiplier"), Variant.SuspensionRateMultiplier);
+            Item->SetNumberField(TEXT("tire_grip_multiplier"), Variant.TireGripMultiplier);
+            Variants.Add(MakeShared<FJsonValueObject>(Item));
+        }
+        Root->SetArrayField(TEXT("tuning_variants"), Variants);
+    }
+
+    TArray<TSharedPtr<FJsonValue>> Damage;
+    for (const FVehicleDamageDefinition& Definition : Asset.DamageDefinitions)
+    {
+        TSharedPtr<FJsonObject> Item = MakeShared<FJsonObject>();
+        Item->SetStringField(TEXT("part_id"), Definition.PartId.ToString());
+        Item->SetNumberField(TEXT("durability"), Definition.Durability);
+        Item->SetNumberField(TEXT("failure_threshold"), Definition.FailureThreshold);
+        Item->SetBoolField(TEXT("detach_on_failure"), Definition.bDetachOnFailure);
+        Item->SetStringField(TEXT("damaged_material"), Definition.DamagedMaterialPath);
+        Damage.Add(MakeShared<FJsonValueObject>(Item));
+    }
+    Root->SetArrayField(TEXT("damage_definitions"), Damage);
+
+    TSharedRef<TJsonWriter< TCHAR, TCondensedJsonPrintPolicy<TCHAR> >> Writer = TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&OutJson);
+    if (!FJsonSerializer::Serialize(Root.ToSharedRef(), Writer))
+    {
+        OutError = TEXT("Failed to serialize VehicleDataAsset to JSON.");
+        return false;
+    }
+    Writer->Close();
+
+    if (!Options.OutputFile.IsEmpty() && !FFileHelper::SaveStringToFile(OutJson, *Options.OutputFile))
+    {
+        OutError = FString::Printf(TEXT("Failed to write vehicle export file: %s"), *Options.OutputFile);
+        return false;
+    }
+    return true;
+}
+
+FVehicleOptimizationReport FVehicleExportService::BuildOptimizationReport(const UVehicleDataAsset& Asset)
+{
+    FVehicleOptimizationReport Report;
+    Report.PartCount = Asset.Parts.Num();
+    Report.MaterialCount = Asset.MaterialSlots.Num();
+    Report.TextureReferenceCount = Asset.LiveryLayers.Num() + Asset.SoundChannels.Num();
+    for (const FTelemetryRecording& Recording : Asset.TelemetryRecordings)
+    {
+        Report.EstimatedTelemetrySamples += Recording.Samples.Num();
+    }
+    if (Report.PartCount > 500) Report.Recommendations.Add(TEXT("Consider merging static body parts or using LODs."));
+    if (Report.MaterialCount > 32) Report.Recommendations.Add(TEXT("Consider material slot consolidation."));
+    if (Report.EstimatedTelemetrySamples > 1000000) Report.Recommendations.Add(TEXT("Consider chunking or downsampling telemetry recordings."));
+    return Report;
+}

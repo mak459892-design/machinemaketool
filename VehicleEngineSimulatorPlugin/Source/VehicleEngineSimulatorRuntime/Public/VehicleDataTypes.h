@@ -4,6 +4,7 @@
 #include "VehicleAuthoringData.h"
 #include "VehiclePhase3Data.h"
 #include "VehiclePhase4Data.h"
+#include "VehiclePhase5Data.h"
 #include "VehicleDataTypes.generated.h"
 
 USTRUCT(BlueprintType)
@@ -204,4 +205,10 @@ public:
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Tuning")
     TArray<FVehicleTuningVariant> TuningVariants;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Presets")
+    TArray<FVehiclePresetReference> Presets;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Damage")
+    TArray<FVehicleDamageDefinition> DamageDefinitions;
 };

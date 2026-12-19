@@ -30,6 +30,8 @@ required = [
     "Source/VehicleEngineSimulatorRuntime/Public/Kn5Reader.h",
     "Source/VehicleEngineSimulatorRuntime/Public/VehiclePhase4Data.h",
     "Source/VehicleEngineSimulatorRuntime/Public/VehicleAnalysisCalculator.h",
+    "Source/VehicleEngineSimulatorRuntime/Public/VehiclePhase5Data.h",
+    "Source/VehicleEngineSimulatorRuntime/Public/VehicleExportService.h",
     "Source/VehicleEngineSimulatorRuntime/Private/VehicleMassFuelComponent.cpp",
     "Source/VehicleEngineSimulatorRuntime/Private/EngineSimulatorBridge.cpp",
     "Source/VehicleEngineSimulatorRuntime/Private/VehiclePerformanceCalculator.cpp",
@@ -37,6 +39,7 @@ required = [
     "Source/VehicleEngineSimulatorRuntime/Private/Kn5ConverterBridge.cpp",
     "Source/VehicleEngineSimulatorRuntime/Private/Kn5Reader.cpp",
     "Source/VehicleEngineSimulatorRuntime/Private/VehicleAnalysisCalculator.cpp",
+    "Source/VehicleEngineSimulatorRuntime/Private/VehicleExportService.cpp",
     "Source/VehicleEngineSimulatorRuntime/Private/VehicleDataValidator.cpp",
     "Source/VehicleEngineSimulatorEditor/Public/VehicleAssetGenerationService.h",
     "Source/VehicleEngineSimulatorEditor/Private/VehicleAssetGenerationService.cpp",
@@ -88,6 +91,11 @@ analysis_cpp = (ROOT / "Source/VehicleEngineSimulatorRuntime/Private/VehicleAnal
 for invariant in ["EstimateBraking", "SweepAerodynamics", "SampleSuspension", "bIsSimplifiedEstimate"]:
     if invariant not in analysis_cpp:
         errors.append(f"phase4 analysis invariant missing: {invariant}")
+
+export_cpp = (ROOT / "Source/VehicleEngineSimulatorRuntime/Private/VehicleExportService.cpp").read_text()
+for invariant in ["ExportJson", "BuildOptimizationReport", "damage_definitions", "tuning_variants"]:
+    if invariant not in export_cpp:
+        errors.append(f"phase5 export invariant missing: {invariant}")
 
 if errors:
     print("STATIC VALIDATION FAILED")
