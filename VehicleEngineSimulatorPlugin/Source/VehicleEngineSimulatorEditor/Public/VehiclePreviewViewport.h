@@ -21,6 +21,7 @@ public:
     void FocusVehicle();
     void ToggleWireframe();
     void ToggleCollision();
+    void SetSelectedParts(const TSet<FName>& InSelectedParts);
 
 protected:
     virtual TSharedRef<FEditorViewportClient> MakeEditorViewportClient() override;
@@ -36,4 +37,5 @@ private:
     TArray<TObjectPtr<UActorComponent>> PreviewComponents;
     bool bWireframe = false;
     bool bShowCollision = false;
+    TSet<FName> SelectedParts;
 };

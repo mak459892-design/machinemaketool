@@ -1,6 +1,7 @@
 #include "VehiclePreviewViewport.h"
 
 #include "Components/SceneComponent.h"
+#include "Components/PrimitiveComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -120,6 +121,11 @@ void SVehiclePreviewViewport::RefreshPreview()
             SceneComponent->SetVisibility(Part.bVisible, true);
             SceneComponent->SetComponentTransform(GetWorldTransformForPart(PartIndex));
         }
+        if (UPrimitiveComponent* PrimitiveComponent = Cast<UPrimitiveComponent>(Component))
+        {
+            PrimitiveComponent->SetRenderCustomDepth(SelectedParts.Contains(Part.PartId));
+            PrimitiveComponent->CustomDepthStencilValue = SelectedParts.Contains(Part.PartId) ? 1 : 0;
+        }
         PreviewScene.AddComponent(Component, GetWorldTransformForPart(PartIndex));
         PreviewComponents.Add(Component);
     }
@@ -154,4 +160,10 @@ void SVehiclePreviewViewport::ToggleCollision()
         ViewportClient->EngineShowFlags.Collision = bShowCollision;
         ViewportClient->Invalidate();
     }
+}
+
+void SVehiclePreviewViewport::SetSelectedParts(const TSet<FName>& InSelectedParts)
+{
+    SelectedParts = InSelectedParts;
+    RefreshPreview();
 }

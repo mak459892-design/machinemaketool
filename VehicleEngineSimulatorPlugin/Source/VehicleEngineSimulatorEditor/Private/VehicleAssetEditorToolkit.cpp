@@ -139,9 +139,11 @@ TSharedRef<SDockTab> FVehicleAssetEditorToolkit::SpawnPartsTab(const FSpawnTabAr
                     })
                     .OnGetChildren_Lambda([](TSharedPtr<FName>, TArray<TSharedPtr<FName>>& OutChildren) {})]
                 + SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)
-                [SNew(SButton)
-                    .Text(LOCTEXT("ToggleVisibility", "Toggle selected visibility"))
-                    .OnClicked(this, &FVehicleAssetEditorToolkit::ToggleSelectedPartVisibility)]
+                [SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().FillWidth(1.0f).Padding(0, 0, 2, 0)
+                    [SNew(SButton).Text(LOCTEXT("ToggleVisibility", "Toggle selected visibility")).OnClicked(this, &FVehicleAssetEditorToolkit::ToggleSelectedPartVisibility)]
+                    + SHorizontalBox::Slot().FillWidth(1.0f).Padding(2, 0, 0, 0)
+                    [SNew(SButton).Text(LOCTEXT("ToggleMultiVisibility", "Toggle all selected")).OnClicked(this, &FVehicleAssetEditorToolkit::ToggleSelectedPartsVisibility)]]
                 + SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
                 [SNew(SHorizontalBox)
                     + SHorizontalBox::Slot().FillWidth(1.0f).Padding(0, 0, 2, 0)
@@ -216,6 +218,7 @@ void FVehicleAssetEditorToolkit::HandlePartSelection(TSharedPtr<FName> Item, ESe
     }
     if (PreviewViewport.IsValid())
     {
+        PreviewViewport->SetSelectedParts(SelectedPartIds);
         PreviewViewport->FocusVehicle();
     }
 }
@@ -250,6 +253,28 @@ FReply FVehicleAssetEditorToolkit::ToggleSelectedPartVisibility()
         if (PartTree.IsValid()) PartTree->RequestTreeRefresh();
         if (PreviewViewport.IsValid()) PreviewViewport->RefreshPreview();
     }
+    return FReply::Handled();
+}
+
+FReply FVehicleAssetEditorToolkit::ToggleSelectedPartsVisibility()
+{
+    if (!EditingAsset) return FReply::Handled();
+    TSet<FName> Targets = SelectedPartIds;
+    if (Targets.IsEmpty() && SelectedPartId != NAME_None) Targets.Add(SelectedPartId);
+    if (Targets.IsEmpty()) return FReply::Handled();
+    bool bAnyVisible = false;
+    for (const FVehiclePartData& Part : EditingAsset->Parts)
+    {
+        if (Targets.Contains(Part.PartId)) bAnyVisible |= Part.bVisible;
+    }
+    for (const FName& PartId : Targets)
+    {
+        FString Error;
+        UVehiclePartEditingService::SetVisibility(EditingAsset, PartId, !bAnyVisible, Error);
+    }
+    BuildPartItems();
+    if (PartTree.IsValid()) PartTree->RequestTreeRefresh();
+    if (PreviewViewport.IsValid()) PreviewViewport->RefreshPreview();
     return FReply::Handled();
 }
 

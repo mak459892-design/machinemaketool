@@ -69,6 +69,8 @@ assert "SelectionMode(ESelectionMode::Multi)" in toolkit
 assert "HandlePartSearchChanged" in toolkit
 assert "ToggleWireframe" in toolkit
 assert "ToggleCollision" in toolkit
+assert "ToggleSelectedPartsVisibility" in toolkit
+assert "SetSelectedParts" in toolkit
 roadmap = (ROOT / "ROADMAP.md").read_text(encoding="utf-8")
 for needle in ("専用Asset Editor", "3Dビューポート", "Undo／Redo"):
     assert needle in roadmap

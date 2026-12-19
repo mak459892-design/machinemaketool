@@ -31,6 +31,7 @@ private:
     void HandlePartSelection(TSharedPtr<FName> Item, ESelectInfo::Type SelectInfo);
     void HandlePartSearchChanged(const FText& SearchText);
     FReply ToggleSelectedPartVisibility();
+    FReply ToggleSelectedPartsVisibility();
     FReply DuplicateSelectedPart();
     FReply RemoveSelectedPart();
     FReply AddPartFromForm();
