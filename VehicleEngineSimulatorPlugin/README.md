@@ -1,10 +1,10 @@
 
-## 18. Phase 7：モデルインポートとパーツ制作基盤
+## 19. Phase 8：物理バックエンドと走行テスト基盤
 
-Phase 7では、形式ごとに処理が分散しないよう、`FVehicleImportSettings`、`FVehicleImportAnalysis`、`UVehicleImportService`を追加しました。対応形式はKN5、FBX、OBJ、glTF、GLBです。入力ファイルの存在、拡張子、推奨出力先、再利用設定、ノードからのパーツ生成方針、ピボット・左右ミラー設定を共通の設定として保持します。
+Phase 8では、`UVehiclePhysicsAdapterComponent`を追加し、同じ`UVehicleDataAsset`を物理バックエンドへ渡すための共通境界を作成しました。`IVehiclePhysicsBackendAdapter`はバックエンド名、利用可能性、状態送信を抽象化し、Chaos Vehiclesなどの実物理実装を後から接続できる契約にしています。現在のRuntime実装は、外部物理エンジンを装って結果を生成せず、明示的に`Estimate`状態として基礎式による推定を行います。
 
-KN5については既存のC++ `FKn5Reader`をEditor側から呼び出し、ヘッダー認識、メッシュ数、Skinned Mesh数、マテリアル数、警告、エラーを解析結果へ反映します。保護・暗号化されたKN5、認識できないヘッダー、存在しない入力はインポート可能とせず、推測による補完も行いません。FBX、OBJ、glTF、GLBはUnreal Editorの各Import Factoryへ委譲する境界を明示し、解析サービスがジオメトリを勝手に生成しない設計です。
+推定ステップでは、Engine Simulatorの出力曲線からRPMごとのトルクを取得し、変速比、ファイナルドライブ、駆動効率、ホイール半径から駆動力を計算します。空気抵抗、転がり抵抗、ブレーキ抵抗を加味し、速度、加速度、RPM、ギア、接地状態を`FVehiclePhysicsState`へ保存します。入力はスロットル、ブレーキ、ステアリング、ギアを持つ`FVehicleControlInput`として共通化しています。
 
-`RecordImport()`は、成功・失敗、入力形式、絶対パス、警告、エラーを`UVehicleDataAsset::ImportHistory`へ追加してAssetをDirtyにします。元ファイルを上書きせず、再インポート時の重複回避や実Asset生成は既存のAsset Generation Serviceおよび後続Editor接続へ渡せるようにしています。
+燃料は既存の`UVehicleMassFuelComponent`へ接続します。推定ステップごとにスロットルに応じて燃料を消費し、燃料質量、車両総重量、タンク位置を使って重心を再計算します。その結果、走行中に燃料が減ると総重量と重心が更新され、物理Adapterの状態にも反映されます。Preview、Estimate、Simulation、Recordedを列挙値で区別できるため、推定値を実物理結果として扱わない構造です。
 
-静的確認は`tools/phase7_static_validate.py`で実行できます。UE5.9のImport Factory、Preview Scene、Static／Skeletal Mesh生成を実際に起動する検証は、UE5.9本体を含む環境で行う必要があります。
+静的確認は`tools/phase8_static_validate.py`で実行できます。UE5.9本体、Chaos Vehicles、実車Actor、入力マッピングがないため、実物理シミュレーション、タイヤ接地、サスペンション作動、Editor走行テストの起動検証は未実施です。これらはAdapter実装を差し替える次工程で接続します。
