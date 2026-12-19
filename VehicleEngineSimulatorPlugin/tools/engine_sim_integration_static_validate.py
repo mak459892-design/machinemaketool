@@ -1,0 +1,23 @@
+#!/usr/bin/env python3
+"""Static contract checks for the attached Engine Simulator integration."""
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+data = (ROOT / "Source/VehicleEngineSimulatorRuntime/Public/VehicleDataTypes.h").read_text(encoding="utf-8")
+export = (ROOT / "Source/VehicleEngineSimulatorRuntime/Private/VehicleExportService.cpp").read_text(encoding="utf-8")
+header = (ROOT / "Source/VehicleEngineSimulatorEditor/Public/EngineSimulatorIntegrationService.h").read_text(encoding="utf-8")
+source = (ROOT / "Source/VehicleEngineSimulatorEditor/Private/EngineSimulatorIntegrationService.cpp").read_text(encoding="utf-8")
+toolkit = (ROOT / "Source/VehicleEngineSimulatorEditor/Private/VehicleAssetEditorToolkit.cpp").read_text(encoding="utf-8")
+
+for needle in ("FEngineSimulatorAuthoringData", "EngineSimulatorRuntimeRoot", "EngineSimulatorLastExportPath", "EngineSimulatorSyncState"):
+    assert needle in data, needle
+for needle in ("engine_simulator_settings", "compression_ratio", "engine_simulator_sync_state"):
+    assert needle in export, needle
+for needle in ("ExportForReview", "OpenInEngineSimulator", "GetRuntimeStatus", "ReloadLatestReview", "TerminateEngineSimulator"):
+    assert needle in header and needle in source, needle
+for needle in ("main.mr", "CopyDirectoryTree", "CreateProc", "TerminateProc", "UnsupportedParameters", "compression_ratio"):
+    assert needle in source, needle
+for needle in ("Engine Simulatorで開く", "現在の設定を書き出す", "最新設定で再読み込み", "確認用ファイルを保存", "Engine Simulatorの終了"):
+    assert needle in toolkit, needle
+assert "formal asset unchanged" in source
+print("ENGINE SIMULATOR INTEGRATION STATIC VALIDATION PASSED")

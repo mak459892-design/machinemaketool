@@ -1,4 +1,5 @@
 #include "VehicleAssetEditorToolkit.h"
+#include "EngineSimulatorIntegrationService.h"
 #include "VehiclePartEditingService.h"
 #include "VehiclePreviewViewport.h"
 
@@ -92,6 +93,49 @@ TSharedRef<SDockTab> FVehicleAssetEditorToolkit::SpawnMainTab(const FSpawnTabArg
                     [SNew(SButton).Text(LOCTEXT("Wireframe", "Wireframe")).OnClicked_Lambda([this]() { if (PreviewViewport.IsValid()) PreviewViewport->ToggleWireframe(); return FReply::Handled(); })]
                     + SHorizontalBox::Slot().AutoWidth()
                     [SNew(SButton).Text(LOCTEXT("Collision", "Collision")).OnClicked_Lambda([this]() { if (PreviewViewport.IsValid()) PreviewViewport->ToggleCollision(); return FReply::Handled(); })]]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
+                [SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().FillWidth(1.0f).Padding(0, 0, 2, 0)
+                    [SNew(SButton).Text(LOCTEXT("OpenEngineSimulator", "Engine Simulatorで開く")).OnClicked_Lambda([this]()
+                    {
+                        const FEngineSimulatorExportResult Result = UEngineSimulatorIntegrationService::OpenInEngineSimulator(EditingAsset, FString());
+                        if (!Result.bSucceeded) UE_LOG(LogTemp, Error, TEXT("Engine Simulator open failed: %s"), *FString::Join(Result.Errors, TEXT("; ")));
+                        return FReply::Handled();
+                    })]
+                    + SHorizontalBox::Slot().FillWidth(1.0f).Padding(2, 0, 2, 0)
+                    [SNew(SButton).Text(LOCTEXT("ExportEngineSimulator", "現在の設定を書き出す")).OnClicked_Lambda([this]()
+                    {
+                        const FEngineSimulatorExportResult Result = UEngineSimulatorIntegrationService::ExportForReview(EditingAsset, FString(), true);
+                        if (!Result.bSucceeded) UE_LOG(LogTemp, Error, TEXT("Engine Simulator export failed: %s"), *FString::Join(Result.Errors, TEXT("; ")));
+                        return FReply::Handled();
+                    })]
+                    + SHorizontalBox::Slot().FillWidth(1.0f).Padding(2, 0, 2, 0)
+                    [SNew(SButton).Text(LOCTEXT("ReloadEngineSimulator", "最新設定で再読み込み")).OnClicked_Lambda([this]()
+                    {
+                        FString Error;
+                        if (!UEngineSimulatorIntegrationService::ReloadLatestReview(EditingAsset, Error)) UE_LOG(LogTemp, Error, TEXT("Engine Simulator reload failed: %s"), *Error);
+                        return FReply::Handled();
+                    })]
+                    + SHorizontalBox::Slot().FillWidth(1.0f).Padding(2, 0, 2, 0)
+                    [SNew(SButton).Text(LOCTEXT("SaveEngineReview", "確認用ファイルを保存")).OnClicked_Lambda([this]()
+                    {
+                        const FEngineSimulatorExportResult Result = UEngineSimulatorIntegrationService::ExportForReview(EditingAsset, FString(), true);
+                        if (!Result.bSucceeded) UE_LOG(LogTemp, Error, TEXT("Engine Simulator review save failed: %s"), *FString::Join(Result.Errors, TEXT("; ")));
+                        return FReply::Handled();
+                    })]
+                    + SHorizontalBox::Slot().FillWidth(1.0f).Padding(2, 0, 0, 0)
+                    [SNew(SButton).Text(LOCTEXT("StopEngineSimulator", "Engine Simulatorの終了")).OnClicked_Lambda([]()
+                    {
+                        FString Error;
+                        if (!UEngineSimulatorIntegrationService::TerminateEngineSimulator(Error)) UE_LOG(LogTemp, Warning, TEXT("Engine Simulator stop: %s"), *Error);
+                        return FReply::Handled();
+                    })]]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 4)
+                [SNew(STextBlock).Text_Lambda([this]()
+                {
+                    const FEngineSimulatorRuntimeStatus Status = UEngineSimulatorIntegrationService::GetRuntimeStatus(EditingAsset);
+                    return FText::FromString(FString::Printf(TEXT("Engine Simulator: %s | Sync: %s | Script: %s"), Status.bRunning ? TEXT("Running") : TEXT("Stopped"), *Status.SyncState, *Status.LoadedEngineScript));
+                })]
                 + SVerticalBox::Slot().FillHeight(1.0f)
                 [PreviewViewport.ToSharedRef()]]];
 }

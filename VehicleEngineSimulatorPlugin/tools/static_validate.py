@@ -43,6 +43,8 @@ required = [
     "Source/VehicleEngineSimulatorRuntime/Private/VehicleDataValidator.cpp",
     "Source/VehicleEngineSimulatorEditor/Public/VehicleAssetGenerationService.h",
     "Source/VehicleEngineSimulatorEditor/Private/VehicleAssetGenerationService.cpp",
+    "Source/VehicleEngineSimulatorEditor/Public/EngineSimulatorIntegrationService.h",
+    "Source/VehicleEngineSimulatorEditor/Private/EngineSimulatorIntegrationService.cpp",
     "Resources/engine_sim_vehicle_template.mr",
 ]
 for relative in required:
@@ -96,6 +98,11 @@ export_cpp = (ROOT / "Source/VehicleEngineSimulatorRuntime/Private/VehicleExport
 for invariant in ["ExportJson", "BuildOptimizationReport", "damage_definitions", "tuning_variants"]:
     if invariant not in export_cpp:
         errors.append(f"phase5 export invariant missing: {invariant}")
+
+integration_cpp = (ROOT / "Source/VehicleEngineSimulatorEditor/Private/EngineSimulatorIntegrationService.cpp").read_text()
+for invariant in ["CopyDirectoryTree", "main.mr", "CreateProc", "TerminateProc", "formal asset unchanged"]:
+    if invariant not in integration_cpp:
+        errors.append(f"Engine Simulator integration invariant missing: {invariant}")
 
 if errors:
     print("STATIC VALIDATION FAILED")

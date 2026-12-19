@@ -1,0 +1,241 @@
+#include "EngineSimulatorIntegrationService.h"
+
+#include "HAL/FileManager.h"
+#include "HAL/PlatformProcess.h"
+#include "Misc/DateTime.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+
+namespace
+{
+    FProcHandle GEngineSimulatorProcess;
+    FString GStageRoot;
+    FString GLoadedScript;
+
+    bool ReplaceLabelValue(FString& Source, const FString& Label, const FString& Value, const FString& Unit)
+    {
+        const FString Prefix = FString::Printf(TEXT("label %s("), *Label);
+        const int32 Start = Source.Find(Prefix, ESearchCase::IgnoreCase, ESearchDir::FromStart);
+        if (Start == INDEX_NONE) return false;
+        const int32 ValueStart = Start + Prefix.Len();
+        const FString Suffix = FString::Printf(TEXT(" * units.%s)"), *Unit);
+        const int32 ValueEnd = Source.Find(Suffix, ESearchCase::IgnoreCase, ESearchDir::FromStart, ValueStart);
+        if (ValueEnd == INDEX_NONE) return false;
+        Source.RemoveAt(ValueStart, ValueEnd - ValueStart);
+        Source.InsertAt(ValueStart, Value);
+        return true;
+    }
+
+    FString ResolveSourceScript(const UVehicleDataAsset& Asset, const FString& RuntimeRoot)
+    {
+        if (FPaths::FileExists(Asset.EngineSimulatorScriptFile)) return Asset.EngineSimulatorScriptFile;
+        if (!RuntimeRoot.IsEmpty())
+        {
+            const FString InAssets = FPaths::Combine(RuntimeRoot, TEXT("assets"), Asset.EngineSimulatorScriptFile);
+            if (FPaths::FileExists(InAssets)) return InAssets;
+        }
+        return FString();
+    }
+
+    FString SafeAssetName(const UVehicleDataAsset& Asset)
+    {
+        const FString DisplayName = Asset.DisplayName.ToString();
+        const FString Raw = DisplayName.IsEmpty() ? TEXT("VehicleEngine") : DisplayName;
+        return FPaths::MakeValidFileName(Raw, TEXT("_"));
+    }
+
+    bool IsRuntimeLayoutValid(const FString& Root)
+    {
+        return FPaths::FileExists(FPaths::Combine(Root, TEXT("assets"), TEXT("main.mr"))) &&
+               (FPaths::FileExists(FPaths::Combine(Root, TEXT("bin"), TEXT("engine-sim-app.exe"))) ||
+                FPaths::FileExists(FPaths::Combine(Root, TEXT("bin"), TEXT("engine-sim-app"))));
+    }
+}
+
+FEngineSimulatorExportResult UEngineSimulatorIntegrationService::ExportForReview(UVehicleDataAsset* VehicleAsset, const FString& ReviewDirectory, bool bSaveAsReviewFile)
+{
+    FEngineSimulatorExportResult Result;
+    if (!VehicleAsset)
+    {
+        Result.Errors.Add(TEXT("VehicleDataAsset is null."));
+        return Result;
+    }
+    if (VehicleAsset->EngineSimulatorRuntimeRoot.IsEmpty())
+    {
+        Result.Errors.Add(TEXT("EngineSimulatorRuntimeRoot is not configured. The provided Engine Simulator runtime folder must be selected."));
+        return Result;
+    }
+    if (!FPaths::DirectoryExists(VehicleAsset->EngineSimulatorRuntimeRoot))
+    {
+        Result.Errors.Add(TEXT("Configured Engine Simulator runtime folder does not exist."));
+        return Result;
+    }
+    const FString SourceFile = ResolveSourceScript(*VehicleAsset, VehicleAsset->EngineSimulatorRuntimeRoot);
+    if (SourceFile.IsEmpty())
+    {
+        Result.Errors.Add(TEXT("EngineSimulatorScriptFile does not resolve to an existing .mr script."));
+        return Result;
+    }
+    if (!SourceFile.EndsWith(TEXT(".mr"), ESearchCase::IgnoreCase))
+    {
+        Result.Errors.Add(TEXT("Engine Simulator source must be an .mr script."));
+        return Result;
+    }
+
+    FString Source;
+    if (!FFileHelper::LoadFileToString(Source, *SourceFile))
+    {
+        Result.Errors.Add(TEXT("Failed to read the configured Engine Simulator source script."));
+        return Result;
+    }
+
+    const FEngineSimulatorAuthoringData& Settings = VehicleAsset->EngineSimulatorSettings;
+    if (ReplaceLabelValue(Source, TEXT("bore"), FString::SanitizeFloat(Settings.BoreMillimeters), TEXT("mm")))
+        Result.SupportedParameters.Add(TEXT("bore"));
+    else
+        Result.UnsupportedParameters.Add(TEXT("bore: source script has no replaceable label"));
+    if (ReplaceLabelValue(Source, TEXT("stroke"), FString::SanitizeFloat(Settings.StrokeMillimeters), TEXT("mm")))
+        Result.SupportedParameters.Add(TEXT("stroke"));
+    else
+        Result.UnsupportedParameters.Add(TEXT("stroke: source script has no replaceable label"));
+
+    const FString Redline = FString::SanitizeFloat(Settings.RedlineRpm);
+    const int32 RedlinePosition = Source.Find(TEXT("redline:"), ESearchCase::IgnoreCase, ESearchDir::FromStart);
+    if (RedlinePosition != INDEX_NONE)
+    {
+        const int32 ValueStart = RedlinePosition + 8;
+        const int32 ValueEnd = Source.Find(TEXT(" * units.rpm"), ESearchCase::IgnoreCase, ESearchDir::FromStart, ValueStart);
+        if (ValueEnd != INDEX_NONE)
+        {
+            Source.RemoveAt(ValueStart, ValueEnd - ValueStart);
+            Source.InsertAt(ValueStart, FString::Printf(TEXT(" %s"), *Redline));
+            Result.SupportedParameters.Add(TEXT("redline"));
+        }
+    }
+    if (!Result.SupportedParameters.Contains(TEXT("redline")))
+        Result.UnsupportedParameters.Add(TEXT("redline: source script has no replaceable engine parameter"));
+
+    Result.UnsupportedParameters.Add(TEXT("compression_ratio: Engine Simulator source exposes compression_height, not a direct compression-ratio input; no value was fabricated"));
+    Result.UnsupportedParameters.Add(TEXT("connecting_rod, crankshaft, piston, camshaft, valve, intake, exhaust, ignition, turbocharger: source-specific graph editing is not inferred; existing source graph is preserved"));
+    if (Settings.bHasTurbocharger)
+        Result.Warnings.Add(TEXT("Turbocharger settings were not written because this Engine Simulator source graph does not expose a verified turbocharger node."));
+    if (VehicleAsset->EngineSimulatorEngineNode.IsEmpty())
+        Result.Warnings.Add(TEXT("EngineSimulatorEngineNode is empty; the generated main script will use the source script's public main node."));
+
+    const FString Root = FPaths::Combine(ReviewDirectory.IsEmpty() ? FPaths::ProjectSavedDir() : ReviewDirectory, TEXT("EngineSimulatorReview"), SafeAssetName(*VehicleAsset));
+    const FString StageRoot = FPaths::Combine(Root, TEXT("Runtime"));
+    if (!IFileManager::Get().CopyDirectoryTree(*StageRoot, *VehicleAsset->EngineSimulatorRuntimeRoot, true))
+    {
+        Result.Errors.Add(TEXT("Failed to create the isolated Engine Simulator review runtime."));
+        return Result;
+    }
+    const FString RelativeScript = FString::Printf(TEXT("engines/machine_make_tool/%s.mr"), *SafeAssetName(*VehicleAsset));
+    const FString GeneratedScript = FPaths::Combine(StageRoot, TEXT("assets"), RelativeScript);
+    const FString GeneratedMain = FPaths::Combine(StageRoot, TEXT("assets"), TEXT("main.mr"));
+    IFileManager::Get().MakeDirectory(*FPaths::GetPath(GeneratedScript), true);
+    const FString Header = FString::Printf(TEXT("// Generated by Machine Make Tool for review only.\n// Source: %s\n// Compression ratio: %.6f (not applied; source-specific conversion required).\n// Cylinder count: %d (not applied; source graph preserved).\n"), *SourceFile, Settings.CompressionRatio, Settings.CylinderCount);
+    if (!FFileHelper::SaveStringToFile(Header + Source, *GeneratedScript))
+    {
+        Result.Errors.Add(TEXT("Failed to write generated Engine Simulator script."));
+        return Result;
+    }
+    FString MainText = FString::Printf(TEXT("import \"engine_sim.mr\"\nimport \"themes/default.mr\"\nimport \"%s\"\nuse_default_theme()\n"), *RelativeScript);
+    if (Source.Contains(TEXT("public node main")))
+    {
+        if (!VehicleAsset->EngineSimulatorEngineNode.IsEmpty())
+            Result.Warnings.Add(TEXT("EngineSimulatorEngineNode was not substituted because the source script already owns a public main node."));
+        MainText += TEXT("main()\n");
+    }
+    else if (!VehicleAsset->EngineSimulatorEngineNode.IsEmpty())
+    {
+        MainText += FString::Printf(TEXT("public node main {\n    set_engine(%s())\n}\nmain()\n"), *VehicleAsset->EngineSimulatorEngineNode);
+    }
+    else
+    {
+        Result.Errors.Add(TEXT("Source script has no public main node and EngineSimulatorEngineNode is empty; automatic loading was refused."));
+        return Result;
+    }
+    if (!FFileHelper::SaveStringToFile(MainText, *GeneratedMain))
+    {
+        Result.Errors.Add(TEXT("Failed to write generated Engine Simulator main.mr."));
+        return Result;
+    }
+
+    Result.GeneratedScriptFile = GeneratedScript;
+    Result.GeneratedMainFile = GeneratedMain;
+    Result.bSucceeded = true;
+    VehicleAsset->Modify();
+    VehicleAsset->EngineSimulatorLastExportPath = GeneratedScript;
+    VehicleAsset->EngineSimulatorLastExportUtc = FDateTime::UtcNow().ToIso8601();
+    VehicleAsset->EngineSimulatorSyncState = bSaveAsReviewFile ? TEXT("Review file generated; formal asset unchanged") : TEXT("Generated");
+    VehicleAsset->MarkPackageDirty();
+    return Result;
+}
+
+FEngineSimulatorExportResult UEngineSimulatorIntegrationService::OpenInEngineSimulator(UVehicleDataAsset* VehicleAsset, const FString& ReviewDirectory)
+{
+    FEngineSimulatorExportResult Result = ExportForReview(VehicleAsset, ReviewDirectory, true);
+    if (!Result.bSucceeded) return Result;
+    const FString StageRoot = FPaths::GetPath(FPaths::GetPath(Result.GeneratedMainFile));
+    const FString Executable = FPaths::FileExists(FPaths::Combine(StageRoot, TEXT("bin"), TEXT("engine-sim-app.exe")))
+        ? FPaths::Combine(StageRoot, TEXT("bin"), TEXT("engine-sim-app.exe"))
+        : FPaths::Combine(StageRoot, TEXT("bin"), TEXT("engine-sim-app"));
+    if (!IsRuntimeLayoutValid(StageRoot))
+    {
+        Result.bSucceeded = false;
+        Result.Errors.Add(TEXT("The staged Engine Simulator runtime is incomplete; no process was started."));
+        return Result;
+    }
+    if (GEngineSimulatorProcess.IsValid() && FPlatformProcess::IsProcRunning(GEngineSimulatorProcess))
+        FPlatformProcess::TerminateProc(GEngineSimulatorProcess, true);
+    GEngineSimulatorProcess = FPlatformProcess::CreateProc(*Executable, TEXT(""), true, false, false, nullptr, 0, *FPaths::GetPath(Executable), nullptr);
+    if (!GEngineSimulatorProcess.IsValid())
+    {
+        Result.bSucceeded = false;
+        Result.Errors.Add(TEXT("Failed to start the staged Engine Simulator process."));
+        return Result;
+    }
+    GStageRoot = StageRoot;
+    GLoadedScript = Result.GeneratedScriptFile;
+    return Result;
+}
+
+FEngineSimulatorRuntimeStatus UEngineSimulatorIntegrationService::GetRuntimeStatus(const UVehicleDataAsset* VehicleAsset)
+{
+    FEngineSimulatorRuntimeStatus Status;
+    Status.bRunning = GEngineSimulatorProcess.IsValid() && FPlatformProcess::IsProcRunning(GEngineSimulatorProcess);
+    Status.RuntimeRoot = GStageRoot;
+    Status.LoadedMainFile = Status.bRunning ? FPaths::Combine(GStageRoot, TEXT("assets"), TEXT("main.mr")) : FString();
+    Status.LoadedEngineScript = Status.bRunning ? GLoadedScript : FString();
+    Status.SyncState = VehicleAsset ? VehicleAsset->EngineSimulatorSyncState : TEXT("No vehicle asset");
+    if (!Status.bRunning && !GStageRoot.IsEmpty()) Status.Warnings.Add(TEXT("Engine Simulator is not running."));
+    return Status;
+}
+
+bool UEngineSimulatorIntegrationService::ReloadLatestReview(UVehicleDataAsset* VehicleAsset, FString& OutError)
+{
+    OutError.Reset();
+    if (!VehicleAsset) { OutError = TEXT("VehicleDataAsset is null."); return false; }
+    const FString ReviewDirectory = GStageRoot.IsEmpty() ? FString() : FPaths::GetPath(FPaths::GetPath(GStageRoot));
+    const FEngineSimulatorExportResult Result = OpenInEngineSimulator(VehicleAsset, ReviewDirectory);
+    if (!Result.bSucceeded)
+    {
+        OutError = FString::Join(Result.Errors, TEXT("; "));
+        return false;
+    }
+    return true;
+}
+
+bool UEngineSimulatorIntegrationService::TerminateEngineSimulator(FString& OutError)
+{
+    OutError.Reset();
+    if (!GEngineSimulatorProcess.IsValid() || !FPlatformProcess::IsProcRunning(GEngineSimulatorProcess))
+    {
+        OutError = TEXT("Engine Simulator is not running.");
+        return false;
+    }
+    FPlatformProcess::TerminateProc(GEngineSimulatorProcess, true);
+    GEngineSimulatorProcess = FProcHandle();
+    GLoadedScript.Reset();
+    return true;
+}

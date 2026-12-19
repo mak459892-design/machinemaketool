@@ -102,3 +102,15 @@ UE5.9本体がないため、C++コンパイル、UHT、実3Dビューポート�
 親子変更と親パーツ削除では、変更前のワールドTransformを計算し、新しい親に対する相対Transformを再計算するため、位置・回転・スケールが不正に飛ばないようにしています。循環参照、欠損親、重複PartId、無効な名前はエラーとして拒否します。パーツ名変更時は子パーツの親参照と破損定義のPartIdも更新します。
 
 このサービスはデータ編集処理を実装したものであり、UE5.9の3Dビューポート上のマウス操作、実Mesh表示、Transform Gizmoとの接続は別途UE5.9 Editor実装が必要です。
+
+## 26. 添付Engine Simulatorとの直接連携
+
+添付された`engine-sim-master`の実装を調査した結果、このEngine Simulatorは起動時に実行ファイルから見た`../assets/main.mr`を読み込み、`main.mr`からエンジン定義をimportして実行します。Machine Make Toolではこの仕様に合わせ、`UEngineSimulatorIntegrationService`をEditorモジュールへ追加しました。
+
+`UVehicleDataAsset::EngineSimulatorRuntimeRoot`へ、添付Engine SimulatorをビルドしたRuntimeフォルダを指定します。`EngineSimulatorScriptFile`にはRuntimeの`assets`以下にある既存の`.mr`ファイル、または絶対パスを指定し、`EngineSimulatorEngineNode`には既存スクリプトの公開Engine node名を指定できます。Asset Editorのメイン画面には「Engine Simulatorで開く」「現在の設定を書き出す」「最新設定で再読み込み」「確認用ファイルを保存」「Engine Simulatorの終了」を追加しました。
+
+出力時は正式なVehicleDataAssetを直接書き換えず、`Saved/EngineSimulatorReview/<車両名>/Runtime`へEngine Simulator Runtimeをコピーします。その上で`assets/main.mr`と`assets/engines/machine_make_tool/<車両名>.mr`を生成し、確認用コピーだけを起動します。起動中のプロセス、読み込み中のmain／engine script、同期状態、最終出力時刻はAssetとEditor UIへ表示します。確認用ファイル側を変更しても正式Assetを自動上書きする読み戻し処理は実装していません。
+
+添付本体のスクリプト構造が明示的に持つ置換可能な`bore`、`stroke`、`redline`ラベルだけを検証付きで置換します。圧縮比、シリンダー数、クランク、コンロッド、ピストン、カム、バルブ、吸排気、点火、過給機は、元スクリプトの構造を推測して値を捏造しないため、未対応または警告として返します。特に圧縮比はEngine Simulatorの既存ソース例では`compression_height`等の構造依存値であり、単純な`compression_ratio`置換は行いません。
+
+`tools/engine_sim_integration_static_validate.py`は、添付Engine Simulatorの`main.mr`起動契約、確認用Runtime分離、非対応項目の明示、プロセス起動・終了API、UIボタン接続を検証します。ただし、今回の添付ZIPはソースコードのみで`bin/engine-sim-app`実行ファイルを含みません。また、この開発環境にはUE5.9、UHT、Unreal Editor、Engine Simulatorのビルド済みWindows実行環境がないため、実際のUE5.9 Editor起動、Engine Simulatorプロセス起動、生成`.mr`の本体コンパイル、音声・計算結果の実機確認は未検証です。実機検証では、添付ソースをREADME記載の手順でビルドしたRuntimeフォルダを`EngineSimulatorRuntimeRoot`へ指定する必要があります。

@@ -21,6 +21,20 @@ bool FVehicleExportService::ExportJson(const UVehicleDataAsset& Asset, const FVe
     Root->SetNumberField(TEXT("base_dry_mass_kg"), Asset.BaseDryMassKg);
     Root->SetStringField(TEXT("engine_simulator_script"), Asset.EngineSimulatorScriptFile);
     Root->SetStringField(TEXT("engine_simulator_node"), Asset.EngineSimulatorEngineNode);
+    Root->SetStringField(TEXT("engine_simulator_runtime_root"), Asset.EngineSimulatorRuntimeRoot);
+    Root->SetStringField(TEXT("engine_simulator_last_export_path"), Asset.EngineSimulatorLastExportPath);
+    Root->SetStringField(TEXT("engine_simulator_last_export_utc"), Asset.EngineSimulatorLastExportUtc);
+    Root->SetStringField(TEXT("engine_simulator_sync_state"), Asset.EngineSimulatorSyncState);
+    TSharedPtr<FJsonObject> EngineSettings = MakeShared<FJsonObject>();
+    EngineSettings->SetStringField(TEXT("name"), Asset.EngineSimulatorSettings.EngineName);
+    EngineSettings->SetNumberField(TEXT("cylinder_count"), Asset.EngineSimulatorSettings.CylinderCount);
+    EngineSettings->SetNumberField(TEXT("bore_mm"), Asset.EngineSimulatorSettings.BoreMillimeters);
+    EngineSettings->SetNumberField(TEXT("stroke_mm"), Asset.EngineSimulatorSettings.StrokeMillimeters);
+    EngineSettings->SetNumberField(TEXT("compression_ratio"), Asset.EngineSimulatorSettings.CompressionRatio);
+    EngineSettings->SetNumberField(TEXT("redline_rpm"), Asset.EngineSimulatorSettings.RedlineRpm);
+    EngineSettings->SetBoolField(TEXT("has_turbocharger"), Asset.EngineSimulatorSettings.bHasTurbocharger);
+    EngineSettings->SetNumberField(TEXT("turbocharger_boost_kpa"), Asset.EngineSimulatorSettings.TurbochargerBoostKpa);
+    Root->SetObjectField(TEXT("engine_simulator_settings"), EngineSettings);
 
     if (Options.bIncludeEngineOutput)
     {

@@ -98,6 +98,48 @@ struct FVehicleMassState
     FVector FuelCenterOfMass = FVector::ZeroVector;
 };
 
+USTRUCT(BlueprintType)
+struct FEngineSimulatorAuthoringData
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Engine Simulator")
+    FString EngineName = TEXT("Machine Make Engine");
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Engine Simulator", meta=(ClampMin="1"))
+    int32 CylinderCount = 4;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Engine Simulator", meta=(ClampMin="0.1"))
+    float BoreMillimeters = 86.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Engine Simulator", meta=(ClampMin="0.1"))
+    float StrokeMillimeters = 86.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Engine Simulator", meta=(ClampMin="1.0"))
+    float CompressionRatio = 10.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Engine Simulator", meta=(ClampMin="0.1"))
+    float ConnectingRodLengthMillimeters = 140.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Engine Simulator", meta=(ClampMin="0.0"))
+    float CrankMassKg = 10.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Engine Simulator", meta=(ClampMin="0.0"))
+    float FlywheelMassKg = 7.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Engine Simulator", meta=(ClampMin="1.0"))
+    float RedlineRpm = 7000.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Engine Simulator")
+    TArray<int32> FiringOrder;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Engine Simulator")
+    bool bHasTurbocharger = false;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Engine Simulator", meta=(ClampMin="0.0"))
+    float TurbochargerBoostKpa = 0.0f;
+};
+
 UCLASS(BlueprintType)
 class VEHICLEENGINESIMULATORRUNTIME_API UVehicleDataAsset : public UDataAsset
 {
@@ -130,6 +172,21 @@ public:
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Engine Simulator")
     FString EngineSimulatorEngineNode;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Engine Simulator")
+    FEngineSimulatorAuthoringData EngineSimulatorSettings;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Engine Simulator")
+    FString EngineSimulatorRuntimeRoot;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Simulator")
+    FString EngineSimulatorLastExportPath;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Simulator")
+    FString EngineSimulatorLastExportUtc;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Simulator")
+    FString EngineSimulatorSyncState = TEXT("Not exported");
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Engine Output")
     TArray<FEngineOutputPoint> EngineOutputCurve;
