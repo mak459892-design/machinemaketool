@@ -26,10 +26,12 @@ required = [
     "Source/VehicleEngineSimulatorRuntime/Public/VehicleImportReport.h",
     "Source/VehicleEngineSimulatorRuntime/Public/VehiclePhase3Data.h",
     "Source/VehicleEngineSimulatorRuntime/Public/VehicleImportInspector.h",
+    "Source/VehicleEngineSimulatorRuntime/Public/Kn5ConverterBridge.h",
     "Source/VehicleEngineSimulatorRuntime/Private/VehicleMassFuelComponent.cpp",
     "Source/VehicleEngineSimulatorRuntime/Private/EngineSimulatorBridge.cpp",
     "Source/VehicleEngineSimulatorRuntime/Private/VehiclePerformanceCalculator.cpp",
     "Source/VehicleEngineSimulatorRuntime/Private/VehicleImportInspector.cpp",
+    "Source/VehicleEngineSimulatorRuntime/Private/Kn5ConverterBridge.cpp",
     "Source/VehicleEngineSimulatorRuntime/Private/VehicleDataValidator.cpp",
     "Resources/engine_sim_vehicle_template.mr",
 ]
@@ -64,6 +66,11 @@ for invariant in ["FOrthographicReference", "FSuspensionGeometryDefinition", "FM
 inspector_cpp = (ROOT / "Source/VehicleEngineSimulatorRuntime/Private/VehicleImportInspector.cpp").read_text()
 if "InspectKn5" not in inspector_cpp or "no mesh or material data is inferred" not in inspector_cpp:
     errors.append("KN5 technical-validation boundary is incomplete")
+
+bridge_cpp = (ROOT / "Source/VehicleEngineSimulatorRuntime/Private/Kn5ConverterBridge.cpp").read_text()
+for invariant in ["ValidateSettings", "BuildTrackConvertCommand", "BuildUnrealImportCommand", "kn5conv.py"]:
+    if invariant not in bridge_cpp:
+        errors.append(f"KN5 converter bridge invariant missing: {invariant}")
 
 if errors:
     print("STATIC VALIDATION FAILED")

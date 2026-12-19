@@ -273,3 +273,15 @@ UE5.9のヘッダー、UnrealBuildTool、対象`.uproject`がないため、こ�
 10. 物理バックエンド、走行テスト、テレメトリー、比較、プリセット、出力を追加する。
 
 未実装の機能は、UI上でも「未実装」「簡易計算」「実際の物理計算」を区別して表示する設計にします。
+
+## 11. 提供されたKN5-to-Unreal-converterの利用
+
+添付された`KN5-to-Unreal-converter-main`は、KN5を直接UnrealのC++ Assetへ変換するライブラリではなく、Pythonによる二段階の変換バックエンドです。第一段階でKN5を読み込み、glTF、PNG、`manifest.json`を生成します。第二段階でUnreal Editor PythonからglTFとテクスチャを取り込み、マテリアル、物理マテリアル、レベル、車両関連Assetを生成します。
+
+付属の`tests/test_end_to_end.py`は実行済みで、合成KN5の読み込み、glTF出力、テクスチャ・マテリアル変換、物理サーフェス、配置、再実行時の冪等性まで成功しています。したがって、このツールは本プラグインのKN5変換バックエンドとして利用可能です。
+
+プラグインには`UKn5ConverterBridge`を追加しました。このクラスは、Python実行ファイル、変換ツールのルート、Unreal Editor用インポートスクリプト、出力ディレクトリを設定し、パスの存在確認と実行コマンドの生成を行います。Runtimeから任意の外部プロセスを勝手に実行するのではなく、実際の実行はEditor側でユーザー操作に応じて行う設計です。これにより、ログ表示、キャンセル、エラー処理、権限確認をEditor UIに集約できます。
+
+利用手順は、まず添付アーカイブを展開し、`ConverterRoot`に`kn5conv.py`があるディレクトリを指定します。次に`UnrealImportScript`へ同梱の`unreal/ue_import_track.py`を指定し、`OutputDirectory`を変換結果の保存先にします。変換コマンドで`manifest.json`を生成した後、Unreal EditorのOutput Logからインポートコマンドを実行する流れです。対象プロジェクトではPython Editor Script PluginとglTF／Interchange関連機能を有効にする必要があります。
+
+このアーカイブには明示的なLICENSEファイルが含まれていなかったため、変換器本体をこの公開プラグインへ無断でコピーしていません。現在は外部バックエンドとして接続する方式です。再配布ライセンスが確認できた場合は、サブディレクトリまたはGit submoduleとして固定バージョンを管理できます。保護・暗号化されたKN5の復号は行わず、変換器の仕様どおり拒否します。
