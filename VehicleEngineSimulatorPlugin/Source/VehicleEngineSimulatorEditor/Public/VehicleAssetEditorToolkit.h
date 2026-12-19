@@ -7,6 +7,7 @@
 class IDetailsView;
 class FVehicleAssetTypeActions;
 class SVehiclePreviewViewport;
+class SEditableTextBox;
 
 class FVehicleAssetEditorToolkit : public FAssetEditorToolkit, public FGCObject
 {
@@ -31,6 +32,9 @@ private:
     FReply ToggleSelectedPartVisibility();
     FReply DuplicateSelectedPart();
     FReply RemoveSelectedPart();
+    FReply AddPartFromForm();
+    FReply RenameSelectedPart();
+    FReply ReparentSelectedPart();
 
 private:
     UVehicleDataAsset* EditingAsset = nullptr;
@@ -38,5 +42,8 @@ private:
     TSharedPtr<SVehiclePreviewViewport> PreviewViewport;
     TArray<TSharedPtr<FName>> PartItems;
     TSharedPtr<class STreeView<TSharedPtr<FName>>> PartTree;
+    TSharedPtr<SEditableTextBox> PartIdInput;
+    TSharedPtr<SEditableTextBox> ParentIdInput;
+    TSharedPtr<SEditableTextBox> CategoryInput;
     FName SelectedPartId = NAME_None;
 };

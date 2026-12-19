@@ -13,6 +13,7 @@
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Layout/SHorizontalBox.h"
 #include "Widgets/Views/STreeView.h"
 #include "Styling/AppStyle.h"
@@ -135,7 +136,21 @@ TSharedRef<SDockTab> FVehicleAssetEditorToolkit::SpawnPartsTab(const FSpawnTabAr
                     + SHorizontalBox::Slot().FillWidth(1.0f).Padding(0, 0, 2, 0)
                     [SNew(SButton).Text(LOCTEXT("DuplicatePart", "Duplicate")).OnClicked(this, &FVehicleAssetEditorToolkit::DuplicateSelectedPart)]
                     + SHorizontalBox::Slot().FillWidth(1.0f).Padding(2, 0, 0, 0)
-                    [SNew(SButton).Text(LOCTEXT("RemovePart", "Remove")).OnClicked(this, &FVehicleAssetEditorToolkit::RemoveSelectedPart)]]];
+                    [SNew(SButton).Text(LOCTEXT("RemovePart", "Remove")).OnClicked(this, &FVehicleAssetEditorToolkit::RemoveSelectedPart)]]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
+                [SAssignNew(PartIdInput, SEditableTextBox).HintText(LOCTEXT("PartIdHint", "Part ID / new name"))]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)
+                [SAssignNew(ParentIdInput, SEditableTextBox).HintText(LOCTEXT("ParentIdHint", "Parent Part ID (empty = root)"))]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)
+                [SAssignNew(CategoryInput, SEditableTextBox).HintText(LOCTEXT("CategoryHint", "Category (for Add)"))]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
+                [SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().FillWidth(1.0f).Padding(0, 0, 2, 0)
+                    [SNew(SButton).Text(LOCTEXT("AddPartFromForm", "Add")).OnClicked(this, &FVehicleAssetEditorToolkit::AddPartFromForm)]
+                    + SHorizontalBox::Slot().FillWidth(1.0f).Padding(2, 0, 0, 0)
+                    [SNew(SButton).Text(LOCTEXT("RenamePartFromForm", "Rename selected")).OnClicked(this, &FVehicleAssetEditorToolkit::RenameSelectedPart)]
+                    + SHorizontalBox::Slot().FillWidth(1.0f).Padding(2, 0, 0, 0)
+                    [SNew(SButton).Text(LOCTEXT("ReparentPartFromForm", "Set parent")).OnClicked(this, &FVehicleAssetEditorToolkit::ReparentSelectedPart)]]];
 }
 
 void FVehicleAssetEditorToolkit::BuildPartItems()
@@ -211,6 +226,52 @@ FReply FVehicleAssetEditorToolkit::RemoveSelectedPart()
     if (UVehiclePartEditingService::RemovePart(EditingAsset, RemovedPartId, Error))
     {
         SelectedPartId = NAME_None;
+        BuildPartItems();
+        if (PartTree.IsValid()) PartTree->RequestTreeRefresh();
+        if (PreviewViewport.IsValid()) PreviewViewport->RefreshPreview();
+    }
+    return FReply::Handled();
+}
+
+FReply FVehicleAssetEditorToolkit::AddPartFromForm()
+{
+    if (!EditingAsset || !PartIdInput.IsValid()) return FReply::Handled();
+    const FName NewPartId(*PartIdInput->GetText().ToString().TrimStartAndEnd());
+    const FName ParentId = ParentIdInput.IsValid() ? FName(*ParentIdInput->GetText().ToString().TrimStartAndEnd()) : NAME_None;
+    const FName Category = CategoryInput.IsValid() ? FName(*CategoryInput->GetText().ToString().TrimStartAndEnd()) : FName(TEXT("Other"));
+    FString Error;
+    if (UVehiclePartEditingService::AddPart(EditingAsset, NewPartId, ParentId, Category, Error))
+    {
+        SelectedPartId = NewPartId;
+        BuildPartItems();
+        if (PartTree.IsValid()) PartTree->RequestTreeRefresh();
+        if (PreviewViewport.IsValid()) PreviewViewport->RefreshPreview();
+    }
+    return FReply::Handled();
+}
+
+FReply FVehicleAssetEditorToolkit::RenameSelectedPart()
+{
+    if (!EditingAsset || SelectedPartId == NAME_None || !PartIdInput.IsValid()) return FReply::Handled();
+    const FName NewPartId(*PartIdInput->GetText().ToString().TrimStartAndEnd());
+    FString Error;
+    if (UVehiclePartEditingService::RenamePart(EditingAsset, SelectedPartId, NewPartId, Error))
+    {
+        SelectedPartId = NewPartId;
+        BuildPartItems();
+        if (PartTree.IsValid()) PartTree->RequestTreeRefresh();
+        if (PreviewViewport.IsValid()) PreviewViewport->RefreshPreview();
+    }
+    return FReply::Handled();
+}
+
+FReply FVehicleAssetEditorToolkit::ReparentSelectedPart()
+{
+    if (!EditingAsset || SelectedPartId == NAME_None || !ParentIdInput.IsValid()) return FReply::Handled();
+    const FName NewParentId(*ParentIdInput->GetText().ToString().TrimStartAndEnd());
+    FString Error;
+    if (UVehiclePartEditingService::SetParent(EditingAsset, SelectedPartId, NewParentId, Error))
+    {
         BuildPartItems();
         if (PartTree.IsValid()) PartTree->RequestTreeRefresh();
         if (PreviewViewport.IsValid()) PreviewViewport->RefreshPreview();

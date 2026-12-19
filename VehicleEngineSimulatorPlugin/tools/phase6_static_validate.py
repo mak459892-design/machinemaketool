@@ -58,6 +58,9 @@ toolkit = (ROOT / "Source/VehicleEngineSimulatorEditor/Private/VehicleAssetEdito
 assert "PreviewPlaceholder" not in toolkit
 assert "ToggleSelectedPartVisibility" in toolkit
 assert "OnSelectionChanged" in toolkit
+assert "AddPartFromForm" in toolkit
+assert "RenameSelectedPart" in toolkit
+assert "ReparentSelectedPart" in toolkit
 roadmap = (ROOT / "ROADMAP.md").read_text(encoding="utf-8")
 for needle in ("専用Asset Editor", "3Dビューポート", "Undo／Redo"):
     assert needle in roadmap
