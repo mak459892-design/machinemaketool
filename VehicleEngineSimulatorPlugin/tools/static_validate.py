@@ -27,11 +27,13 @@ required = [
     "Source/VehicleEngineSimulatorRuntime/Public/VehiclePhase3Data.h",
     "Source/VehicleEngineSimulatorRuntime/Public/VehicleImportInspector.h",
     "Source/VehicleEngineSimulatorRuntime/Public/Kn5ConverterBridge.h",
+    "Source/VehicleEngineSimulatorRuntime/Public/Kn5Reader.h",
     "Source/VehicleEngineSimulatorRuntime/Private/VehicleMassFuelComponent.cpp",
     "Source/VehicleEngineSimulatorRuntime/Private/EngineSimulatorBridge.cpp",
     "Source/VehicleEngineSimulatorRuntime/Private/VehiclePerformanceCalculator.cpp",
     "Source/VehicleEngineSimulatorRuntime/Private/VehicleImportInspector.cpp",
     "Source/VehicleEngineSimulatorRuntime/Private/Kn5ConverterBridge.cpp",
+    "Source/VehicleEngineSimulatorRuntime/Private/Kn5Reader.cpp",
     "Source/VehicleEngineSimulatorRuntime/Private/VehicleDataValidator.cpp",
     "Resources/engine_sim_vehicle_template.mr",
 ]
@@ -71,6 +73,11 @@ bridge_cpp = (ROOT / "Source/VehicleEngineSimulatorRuntime/Private/Kn5ConverterB
 for invariant in ["ValidateSettings", "BuildTrackConvertCommand", "BuildUnrealImportCommand", "kn5conv.py"]:
     if invariant not in bridge_cpp:
         errors.append(f"KN5 converter bridge invariant missing: {invariant}")
+
+reader_cpp = (ROOT / "Source/VehicleEngineSimulatorRuntime/Private/Kn5Reader.cpp").read_text()
+for invariant in ["sc6969", "__AC_SHADERS_PATCH_KN5ENC", "ReadNode", "TextureCount", "MaterialCount"]:
+    if invariant not in reader_cpp:
+        errors.append(f"native KN5 reader invariant missing: {invariant}")
 
 if errors:
     print("STATIC VALIDATION FAILED")
