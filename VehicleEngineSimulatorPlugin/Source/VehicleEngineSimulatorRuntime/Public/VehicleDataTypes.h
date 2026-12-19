@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "VehicleAuthoringData.h"
 #include "VehiclePhase3Data.h"
+#include "VehiclePhase4Data.h"
 #include "VehicleDataTypes.generated.h"
 
 USTRUCT(BlueprintType)
@@ -197,4 +198,10 @@ public:
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dashboard")
     TArray<FDashboardElementData> DashboardElements;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Telemetry")
+    TArray<FTelemetryRecording> TelemetryRecordings;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Tuning")
+    TArray<FVehicleTuningVariant> TuningVariants;
 };

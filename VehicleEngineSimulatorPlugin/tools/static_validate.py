@@ -28,12 +28,15 @@ required = [
     "Source/VehicleEngineSimulatorRuntime/Public/VehicleImportInspector.h",
     "Source/VehicleEngineSimulatorRuntime/Public/Kn5ConverterBridge.h",
     "Source/VehicleEngineSimulatorRuntime/Public/Kn5Reader.h",
+    "Source/VehicleEngineSimulatorRuntime/Public/VehiclePhase4Data.h",
+    "Source/VehicleEngineSimulatorRuntime/Public/VehicleAnalysisCalculator.h",
     "Source/VehicleEngineSimulatorRuntime/Private/VehicleMassFuelComponent.cpp",
     "Source/VehicleEngineSimulatorRuntime/Private/EngineSimulatorBridge.cpp",
     "Source/VehicleEngineSimulatorRuntime/Private/VehiclePerformanceCalculator.cpp",
     "Source/VehicleEngineSimulatorRuntime/Private/VehicleImportInspector.cpp",
     "Source/VehicleEngineSimulatorRuntime/Private/Kn5ConverterBridge.cpp",
     "Source/VehicleEngineSimulatorRuntime/Private/Kn5Reader.cpp",
+    "Source/VehicleEngineSimulatorRuntime/Private/VehicleAnalysisCalculator.cpp",
     "Source/VehicleEngineSimulatorRuntime/Private/VehicleDataValidator.cpp",
     "Source/VehicleEngineSimulatorEditor/Public/VehicleAssetGenerationService.h",
     "Source/VehicleEngineSimulatorEditor/Private/VehicleAssetGenerationService.cpp",
@@ -80,6 +83,11 @@ reader_cpp = (ROOT / "Source/VehicleEngineSimulatorRuntime/Private/Kn5Reader.cpp
 for invariant in ["sc6969", "__AC_SHADERS_PATCH_KN5ENC", "ReadNode", "TextureCount", "MaterialCount"]:
     if invariant not in reader_cpp:
         errors.append(f"native KN5 reader invariant missing: {invariant}")
+
+analysis_cpp = (ROOT / "Source/VehicleEngineSimulatorRuntime/Private/VehicleAnalysisCalculator.cpp").read_text()
+for invariant in ["EstimateBraking", "SweepAerodynamics", "SampleSuspension", "bIsSimplifiedEstimate"]:
+    if invariant not in analysis_cpp:
+        errors.append(f"phase4 analysis invariant missing: {invariant}")
 
 if errors:
     print("STATIC VALIDATION FAILED")
