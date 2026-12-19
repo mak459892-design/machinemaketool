@@ -8,6 +8,8 @@ bridge_h = (ROOT / "Source/VehicleEngineSimulatorRuntime/Public/EngineSimulatorB
 bridge_cpp = (ROOT / "Source/VehicleEngineSimulatorRuntime/Private/EngineSimulatorBridge.cpp").read_text(encoding="utf-8")
 analyzer_h = (ROOT / "Source/VehicleEngineSimulatorRuntime/Public/EngineSimulatorScriptAnalyzer.h").read_text(encoding="utf-8")
 analyzer_cpp = (ROOT / "Source/VehicleEngineSimulatorRuntime/Private/EngineSimulatorScriptAnalyzer.cpp").read_text(encoding="utf-8")
+importer_h = (ROOT / "Source/VehicleEngineSimulatorRuntime/Public/EngineSimulatorResultImporter.h").read_text(encoding="utf-8")
+importer_cpp = (ROOT / "Source/VehicleEngineSimulatorRuntime/Private/EngineSimulatorResultImporter.cpp").read_text(encoding="utf-8")
 export = (ROOT / "Source/VehicleEngineSimulatorRuntime/Private/VehicleExportService.cpp").read_text(encoding="utf-8")
 header = (ROOT / "Source/VehicleEngineSimulatorEditor/Public/EngineSimulatorIntegrationService.h").read_text(encoding="utf-8")
 source = (ROOT / "Source/VehicleEngineSimulatorEditor/Private/EngineSimulatorIntegrationService.cpp").read_text(encoding="utf-8")
@@ -24,6 +26,8 @@ for needle in ("CalculateOutputSummary", "RecalculateOutputCurve", "mixed_source
     assert needle in bridge_h or needle in bridge_cpp or needle in export, needle
 for needle in ("AnalyzeScriptText", "HasParameter", "bSyntaxValid", "UnsupportedParameters", "Unbalanced braces"):
     assert needle in analyzer_h or needle in analyzer_cpp, needle
+for needle in ("ImportCsvText", "ApplyToAsset", "torque_nm", "power_kw", "bPowerColumnIgnoredAndRecomputed"):
+    assert needle in importer_h or needle in importer_cpp, needle
 for needle in ("engine_simulator_settings", "compression_ratio", "engine_simulator_sync_state", "engine_simulator_analysis_hash", "engine_simulator_analysis_unsupported_parameters"):
     assert needle in export, needle
 for needle in ("ExportForReview", "SaveReviewCopy", "OpenInEngineSimulator", "GetRuntimeStatus", "ReloadLatestReview", "TerminateEngineSimulator"):
