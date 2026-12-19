@@ -1,4 +1,5 @@
 #include "VehicleAssetEditorToolkit.h"
+#include "VehiclePreviewViewport.h"
 
 #include "Editor.h"
 #include "PropertyEditorModule.h"
@@ -71,6 +72,7 @@ void FVehicleAssetEditorToolkit::UnregisterTabSpawners(const TSharedRef<FTabMana
 
 TSharedRef<SDockTab> FVehicleAssetEditorToolkit::SpawnMainTab(const FSpawnTabArgs& Args)
 {
+    PreviewViewport = SNew(SVehiclePreviewViewport).VehicleAsset(EditingAsset);
     return SNew(SDockTab).Label(LOCTEXT("PreviewLabel", "Vehicle Preview"))
         [SNew(SBorder)
             .Padding(16.0f)
@@ -79,10 +81,7 @@ TSharedRef<SDockTab> FVehicleAssetEditorToolkit::SpawnMainTab(const FSpawnTabArg
                 + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
                 [SNew(STextBlock).Text(LOCTEXT("PreviewTitle", "3D Vehicle Preview"))]
                 + SVerticalBox::Slot().FillHeight(1.0f)
-                [SNew(SBorder)
-                    .HAlign(HAlign_Center).VAlign(VAlign_Center)
-                    .BorderImage(FAppStyle::GetBrush("Brushes.Panel"))
-                    [SNew(STextBlock).Text(LOCTEXT("PreviewPlaceholder", "Preview viewport\nPhase 6 foundation: preview scene and asset components are connected in the next increment."))]]]];
+                [PreviewViewport.ToSharedRef()]]];
 }
 
 TSharedRef<SDockTab> FVehicleAssetEditorToolkit::SpawnDetailsTab(const FSpawnTabArgs& Args)

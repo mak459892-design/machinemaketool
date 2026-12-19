@@ -6,6 +6,7 @@
 
 class IDetailsView;
 class FVehicleAssetTypeActions;
+class SVehiclePreviewViewport;
 
 class FVehicleAssetEditorToolkit : public FAssetEditorToolkit, public FGCObject
 {
@@ -30,6 +31,7 @@ private:
 private:
     UVehicleDataAsset* EditingAsset = nullptr;
     TSharedPtr<IDetailsView> DetailsView;
+    TSharedPtr<SVehiclePreviewViewport> PreviewViewport;
     TArray<TSharedPtr<FString>> PartItems;
     TSharedPtr<class STreeView<TSharedPtr<FString>>> PartTree;
 };
