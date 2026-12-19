@@ -1,12 +1,12 @@
 
-## 21. Phase 10：マテリアル、リバリー、サウンド、アニメーション基盤
+## 22. Phase 11：データベース、プリセット、依存関係、破損基盤
 
-Phase 10では、`UVehiclePresentationService`を追加し、VehicleDataAssetに保存された表示・音響・アニメーション設定をRuntimeで評価できるようにしました。マテリアルスロットのMetallic、Roughnessを0〜1へ正規化し、名前なしスロットや不正な値を警告・エラーとして扱います。編集後はAssetをDirtyにして保存対象へ反映します。
+Phase 11では、`UVehicleManagementService`を追加し、既存の`UVehicleDatabaseAsset`、`FVehiclePresetReference`、`FVehicleTuningVariant`、`FVehicleDamageDefinition`を一貫した管理APIへ接続しました。データベース検索は車両ID、表示名、メーカー、年式、タグを条件にでき、条件未指定時の挙動も明示しています。
 
-リバリーはレイヤー数、左右ミラー対象数、テクスチャ未設定レイヤーを`FVehicleLiveryPlan`へ集計します。実テクスチャ合成やUVペイントはEditor側の描画工程へ分離し、解析段階でテクスチャを勝手に生成しません。`FAnimationTrackData`はキーフレーム数と時刻順を検証し、`SampleAnimationTrack()`で時刻に応じたTransform補間を行います。キーが不正な場合は利用可能な範囲だけを評価します。
+車両Assetの複製は`DuplicateVehicleAsset()`でUnrealのObject複製機構を使い、元Assetを変更せず派生Assetを作成します。依存関係検証では、パーツIDの重複、存在しない親パーツ、未設定Asset参照、破損定義からの欠損パーツ参照、プリセットIDの重複や参照切れを検出します。自動修復や推測による参照差し替えは行わず、エラーと警告を`FVehicleDependencyIssue`として返します。
 
-サウンドは`FSoundChannelData`をRPM、スロットル、負荷へ連動させ、実行時の音量・ピッチ・有効ソースを`FVehicleSoundRuntimeValue`へ返します。Engine Simulator音源を指定したチャンネルは、既存Engine Simulatorを参照する設定を優先し、別の生成音源へ置き換えません。Engine Simulatorの利用フラグやスクリプトが未設定の場合は警告対象です。
+プリセットは参照先が存在するかを`FVehiclePresetApplicationPlan`として確認し、参照パスが空の場合は適用可能と扱いません。チューニングバリアントは標準値1.0との変更差分を`FVehicleTuningDiffEntry`へ変換し、適用前後を確認できるようにします。実際のプリセットAssetロードと各カテゴリへの反映はEditor／Asset管理工程へ分離しています。
 
-ダッシュボードはテレメトリーチャンネル値をゲージ、針、テキスト、警告灯などの要素へ結び付け、警告灯は値が0.5を超えたときに警告状態として返します。実マテリアル生成、3Dビューポートへのリバリー適用、タイムラインUI、音声Assetの実再生、UMG／Slateダッシュボード表示は、UE5.9 Editor接続工程で追加します。
+破損は`EvaluateDamage()`で耐久値、破損判定閾値、破損時マテリアル、脱落フラグを評価します。物理的な衝突判定、実際のマテリアル切替、パーツ脱落は行わず、`FVehicleDamageRuntimeState`に結果を返します。これにより、破損設定を将来の物理Adapterから独立して保存できます。
 
-静的確認は`tools/phase10_static_validate.py`で実行できます。
+静的確認は`tools/phase11_static_validate.py`で実行できます。UE5.9 Editor上のAsset検索UI、実プリセットAssetロード、参照修復ウィザード、衝突物理、実マテリアル切替は未接続です。
