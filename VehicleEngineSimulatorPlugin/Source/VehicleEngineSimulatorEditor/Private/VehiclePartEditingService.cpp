@@ -177,7 +177,7 @@ bool UVehiclePartEditingService::SetTransform(UVehicleDataAsset* VehicleAsset, F
     if (!BeginEdit(VehicleAsset, PartId, OutError)) return false;
     const int32 Index = FindPart(VehicleAsset, PartId);
     if (Index == INDEX_NONE) { OutError = TEXT("Part was not found."); return false; }
-    if (!LocalTransform.IsValid() || !LocalTransform.GetLocation().IsFinite() || !LocalTransform.GetScale3D().IsFinite())
+    if (!LocalTransform.IsValid() || LocalTransform.GetLocation().ContainsNaN() || LocalTransform.GetScale3D().ContainsNaN())
     {
         OutError = TEXT("LocalTransform contains invalid values.");
         return false;

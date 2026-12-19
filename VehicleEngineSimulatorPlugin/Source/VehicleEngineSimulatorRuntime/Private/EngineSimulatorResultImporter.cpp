@@ -33,7 +33,7 @@ namespace
                 Current.Reset();
                 continue;
             }
-            Values.AppendChar(Character);
+            Current.AppendChar(Character);
         }
         Values.Add(Current);
         return Values;

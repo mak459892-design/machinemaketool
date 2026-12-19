@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "SEditorViewport.h"
 #include "EditorViewportClient.h"
-#include "Engine/PreviewScene.h"
+#include "AdvancedPreviewScene.h"
 
 class UVehicleDataAsset;
 

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "HAL/ThreadSafeBool.h"
+#include "HAL/ThreadSafeCounter.h"
 #include "VehicleAssetGenerationService.h"
 #include "VehicleAssetGenerationTask.generated.h"
 
@@ -25,7 +25,7 @@ public:
 private:
     void CompleteOnGameThread(const FVehicleAssetGenerationResult& CompletedResult);
 
-    TSharedPtr<class FThreadSafeBool> CancelRequested;
+    TSharedPtr<FThreadSafeCounter> CancelRequested;
     FThreadSafeBool bRunning = false;
     FVehicleAssetGenerationResult Result;
     FVehicleAssetGenerationProgress ProgressDelegate;

@@ -19,6 +19,7 @@ public:
     virtual FString GetWorldCentricTabPrefix() const override { return TEXT("Vehicle"); }
     virtual FLinearColor GetWorldCentricTabColorScale() const override { return FLinearColor(0.15f, 0.35f, 0.75f); }
     virtual void AddReferencedObjects(FReferenceCollector& Collector) override;
+    virtual FString GetReferencerName() const override { return TEXT("FVehicleAssetEditorToolkit"); }
     virtual void RegisterTabSpawners(const TSharedRef<FTabManager>& TabManager) override;
     virtual void UnregisterTabSpawners(const TSharedRef<FTabManager>& TabManager) override;
 

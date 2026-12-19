@@ -33,9 +33,9 @@ void UVehicleAssetGenerationTask::Start(const FVehicleAssetGenerationOptions& Op
     AddToRoot();
     bRunning = true;
     Result = FVehicleAssetGenerationResult();
-    CancelRequested = MakeShared<FThreadSafeBool>(false);
+    CancelRequested = MakeShared<FThreadSafeCounter>(0);
     const TWeakObjectPtr<UVehicleAssetGenerationTask> WeakThis(this);
-    const TSharedPtr<FThreadSafeBool> LocalCancel = CancelRequested;
+    const TSharedPtr<FThreadSafeCounter> LocalCancel = CancelRequested;
     const float SafeTimeout = FMath::Max(1.0f, TimeoutSeconds);
 
     Async(EAsyncExecution::ThreadPool, [WeakThis, LocalCancel, Options, SafeTimeout]()
@@ -103,7 +103,7 @@ void UVehicleAssetGenerationTask::Start(const FVehicleAssetGenerationOptions& Op
 
             const FString Chunk = FPlatformProcess::ReadPipe(ReadPipe);
             if (!Chunk.IsEmpty()) CapturedOutput += Chunk;
-            if (LocalCancel->GetValue())
+            if (LocalCancel->GetValue() != 0)
             {
                 FPlatformProcess::TerminateProc(Process, true);
                 LocalResult.Warnings.Add(TEXT("KN5 conversion was cancelled by the user."));
@@ -126,7 +126,7 @@ void UVehicleAssetGenerationTask::Start(const FVehicleAssetGenerationOptions& Op
         {
             LocalResult.Errors.Add(FString::Printf(TEXT("KN5 converter exited with code %d."), LocalResult.ReturnCode));
         }
-        if (LocalResult.Errors.IsEmpty() && !LocalCancel->GetValue())
+        if (LocalResult.Errors.IsEmpty() && LocalCancel->GetValue() == 0)
         {
             LocalResult.bExternalConversionCompleted = true;
             LocalResult.bUnrealAssetsGenerated = false;
@@ -147,7 +147,7 @@ void UVehicleAssetGenerationTask::Cancel()
 {
     if (CancelRequested.IsValid())
     {
-        CancelRequested->AtomicSet(true);
+        CancelRequested->Set(1);
     }
 }
 

@@ -1,8 +1,9 @@
 #include "VehicleImportService.h"
 
-#include "AssetToolsSubsystem.h"
+#include "AssetToolsModule.h"
 #include "Editor.h"
 #include "Kn5Reader.h"
+#include "Modules/ModuleManager.h"
 #include "Misc/Paths.h"
 
 namespace
@@ -159,8 +160,7 @@ FVehicleImportResult UVehicleImportService::ImportSource(const FVehicleImportSet
         return Result;
     }
 
-    UAssetToolsSubsystem* AssetTools = GEditor ? GEditor->GetEditorSubsystem<UAssetToolsSubsystem>() : nullptr;
-    if (!AssetTools)
+    if (!FModuleManager::Get().IsModuleLoaded(TEXT("AssetTools")))
     {
         Result.Errors.Add(TEXT("Unreal AssetTools subsystem is unavailable."));
         return Result;
@@ -168,7 +168,7 @@ FVehicleImportResult UVehicleImportService::ImportSource(const FVehicleImportSet
 
     TArray<FString> SourceFiles;
     SourceFiles.Add(Analysis.NormalizedSourceFile);
-    const TArray<UObject*> ImportedObjects = AssetTools->ImportAssets(SourceFiles, Settings.DestinationFolder, nullptr, true);
+    const TArray<UObject*> ImportedObjects = FModuleManager::GetModuleChecked<FAssetToolsModule>(TEXT("AssetTools")).Get().ImportAssets(SourceFiles, Settings.DestinationFolder, nullptr, true);
     for (UObject* ImportedObject : ImportedObjects)
     {
         if (ImportedObject)

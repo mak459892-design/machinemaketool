@@ -34,7 +34,7 @@ for needle in ("engine_simulator_settings", "compression_ratio", "engine_simulat
     assert needle in export, needle
 for needle in ("ExportForReview", "SaveReviewCopy", "OpenInEngineSimulator", "GetRuntimeStatus", "ReloadLatestReview", "TerminateEngineSimulator", "ImportEngineSimulatorResultCsv"):
     assert needle in header and needle in source, needle
-for needle in ("main.mr", "CopyDirectoryTree", "CreateProc", "TerminateProc", "UnsupportedParameters", "compression_ratio", "GReviewDirectory", "ProcessState", "AnalyzeScriptText", "syntax validation failed"):
+for needle in ("main.mr", "CopyDirectoryContents", "FindFilesRecursive", "CreateProc", "TerminateProc", "UnsupportedParameters", "compression_ratio", "GReviewDirectory", "ProcessState", "AnalyzeScriptText", "syntax validation failed"):
     assert needle in source, needle
 for needle in ("Engine Simulatorで開く", "現在の設定を書き出す", "最新設定で再読み込み", "確認用ファイルを保存", "Engine Simulatorの終了", "Engine Simulator計算CSVを取り込む"):
     assert needle in toolkit, needle

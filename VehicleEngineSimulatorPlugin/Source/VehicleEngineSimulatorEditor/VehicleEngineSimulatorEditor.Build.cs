@@ -6,6 +6,6 @@ public class VehicleEngineSimulatorEditor : ModuleRules
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine" });
-        PrivateDependencyModuleNames.AddRange(new[] { "UnrealEd", "AssetTools", "Slate", "SlateCore", "PropertyEditor", "EditorWidgets", "InputCore", "Projects", "DesktopPlatform", "VehicleEngineSimulatorRuntime" });
+        PrivateDependencyModuleNames.AddRange(new[] { "UnrealEd", "AssetTools", "AdvancedPreviewScene", "Slate", "SlateCore", "PropertyEditor", "EditorWidgets", "InputCore", "Projects", "DesktopPlatform", "VehicleEngineSimulatorRuntime" });
     }
 }

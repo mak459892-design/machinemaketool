@@ -108,7 +108,7 @@ for invariant in ["ExportJson", "BuildOptimizationReport", "damage_definitions",
         errors.append(f"phase5 export invariant missing: {invariant}")
 
 integration_cpp = (ROOT / "Source/VehicleEngineSimulatorEditor/Private/EngineSimulatorIntegrationService.cpp").read_text()
-for invariant in ["CopyDirectoryTree", "main.mr", "CreateProc", "TerminateProc", "formal asset unchanged"]:
+for invariant in ["CopyDirectoryContents", "FindFilesRecursive", "main.mr", "CreateProc", "TerminateProc", "formal asset unchanged"]:
     if invariant not in integration_cpp:
         errors.append(f"Engine Simulator integration invariant missing: {invariant}")
 

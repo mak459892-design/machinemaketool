@@ -120,7 +120,7 @@ namespace
                 return false;
             }
         }
-        if (Left.Contains(TEXT("(")) || Left.Contains(TEXT(")")) return false;
+        if (Left.Contains(TEXT("(")) || Left.Contains(TEXT(")"))) return false;
         OutParameter.ParameterName = RemoveTrailingPunctuation(Left);
         OutParameter.RawValue = RemoveTrailingPunctuation(Right);
         OutParameter.ValueType = InferValueType(OutParameter.RawValue);

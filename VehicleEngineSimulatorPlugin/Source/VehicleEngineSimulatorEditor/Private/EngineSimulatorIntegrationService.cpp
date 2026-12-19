@@ -51,7 +51,24 @@ namespace
     {
         const FString DisplayName = Asset.DisplayName.ToString();
         const FString Raw = DisplayName.IsEmpty() ? TEXT("VehicleEngine") : DisplayName;
-        return FPaths::MakeValidFileName(Raw, TEXT("_"));
+        return FPaths::MakeValidFileName(Raw, TEXT('_'));
+    }
+
+    bool CopyDirectoryContents(const FString& DestinationRoot, const FString& SourceRoot)
+    {
+        TArray<FString> Files;
+        IFileManager::Get().FindFilesRecursive(Files, *SourceRoot, TEXT("*"), true, false);
+        for (const FString& SourceFile : Files)
+        {
+            const FString RelativePath = SourceFile.Mid(SourceRoot.Len()).RightChop(1);
+            const FString DestinationFile = FPaths::Combine(DestinationRoot, RelativePath);
+            IFileManager::Get().MakeDirectory(*FPaths::GetPath(DestinationFile), true);
+            if (IFileManager::Get().Copy(*DestinationFile, *SourceFile, true, true) != COPY_OK)
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     bool IsRuntimeLayoutValid(const FString& Root)
@@ -157,7 +174,7 @@ FEngineSimulatorExportResult UEngineSimulatorIntegrationService::ExportForReview
     GReviewDirectory = ReviewDirectory.IsEmpty() ? FPaths::ProjectSavedDir() : ReviewDirectory;
     const FString Root = FPaths::Combine(GReviewDirectory, TEXT("EngineSimulatorReview"), SafeAssetName(*VehicleAsset));
     const FString StageRoot = FPaths::Combine(Root, TEXT("Runtime"));
-    if (!IFileManager::Get().CopyDirectoryTree(*StageRoot, *RuntimeRoot, true))
+    if (!CopyDirectoryContents(StageRoot, RuntimeRoot))
     {
         Result.Errors.Add(TEXT("Failed to create the isolated Engine Simulator review runtime."));
         return Result;
