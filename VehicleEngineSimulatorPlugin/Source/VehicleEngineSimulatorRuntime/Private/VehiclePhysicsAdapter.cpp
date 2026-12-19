@@ -129,7 +129,16 @@ void UVehiclePhysicsAdapterComponent::SimulateStep(float DeltaSeconds)
     CurrentState.TotalMassKg = MassFuelComponent->GetMassState().TotalMassKg;
     CurrentState.bGroundContact = true;
 
-    MassFuelComponent->ConsumeFuel(ControlInput.Throttle * Settings.FuelConsumptionLitersPerSecondAtFullThrottle * DeltaSeconds);
+    const float PeakPowerKw = FMath::Max(1.0f, VehicleAsset->EngineOutputSummary.PeakPowerKw);
+    const float NormalizedLoad = FMath::Clamp((PowerKw / PeakPowerKw) * ControlInput.Throttle, 0.0f, 1.0f);
+    const float RedlineRpm = FMath::Max(1000.0f, VehicleAsset->EngineOutputSummary.MaximumRpm);
+    const float NormalizedRpm = FMath::Clamp(EstimatedRpm / RedlineRpm, 0.0f, 1.0f);
+    const float FuelRate = FMath::Max(0.0f, Settings.FuelConsumptionLitersPerSecondAtIdle)
+        + FMath::Max(0.0f, Settings.FuelConsumptionLitersPerSecondAtFullThrottle - Settings.FuelConsumptionLitersPerSecondAtIdle)
+        * FMath::Clamp(ControlInput.Throttle * (0.25f + 0.75f * NormalizedLoad) * (0.55f + 0.45f * NormalizedRpm), 0.0f, 1.0f);
+    CurrentState.FuelConsumptionLitersPerSecond = FuelRate;
+    CurrentState.FuelConsumptionSource = EVehicleFuelConsumptionSource::MachineMakeEstimated;
+    MassFuelComponent->ConsumeFuel(FuelRate * DeltaSeconds);
     CurrentState.CenterOfMass = MassFuelComponent->GetMassState().CenterOfMass;
     CurrentState.TotalMassKg = MassFuelComponent->GetMassState().TotalMassKg;
 }

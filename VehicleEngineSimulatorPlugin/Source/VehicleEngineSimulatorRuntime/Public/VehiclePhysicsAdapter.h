@@ -16,6 +16,14 @@ enum class EVehiclePhysicsStateSource : uint8
     Recorded
 };
 
+UENUM(BlueprintType)
+enum class EVehicleFuelConsumptionSource : uint8
+{
+    Unknown,
+    EngineSimulatorMeasured,
+    MachineMakeEstimated
+};
+
 USTRUCT(BlueprintType)
 struct FVehicleControlInput
 {
@@ -67,6 +75,12 @@ struct FVehiclePhysicsState
     float TotalMassKg = 0.0f;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle State")
+    float FuelConsumptionLitersPerSecond = 0.0f;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle State")
+    EVehicleFuelConsumptionSource FuelConsumptionSource = EVehicleFuelConsumptionSource::Unknown;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle State")
     bool bGroundContact = false;
 };
 
@@ -86,6 +100,9 @@ struct FVehiclePhysicsAdapterSettings
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ClampMin="0.0"))
     float FuelConsumptionLitersPerSecondAtFullThrottle = 0.08f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ClampMin="0.0"))
+    float FuelConsumptionLitersPerSecondAtIdle = 0.01f;
 };
 
 class VEHICLEENGINESIMULATORRUNTIME_API IVehiclePhysicsBackendAdapter

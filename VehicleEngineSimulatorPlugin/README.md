@@ -130,3 +130,16 @@ Engine Simulatorのプロセス起動だけではスクリプト読み込み・�
 Engine Simulator本体から標準IPCで結果を取得できない制約に対して、`FEngineSimulatorResultImporter`へ検証付きCSV取り込みを追加しました。`rpm`と`torque_nm`列を必須とし、任意の`power_kw`列は信頼せず、RPMとトルクから再計算します。負値、非数値、重複RPM、空データは拒否し、成功した結果だけを`EngineSimulatorCalculated`としてAssetへ適用できます。これは外部へ実際に出力されたCSVを取り込む入口であり、Engine Simulatorプロセスの起動や計算成功を偽装するものではありません。
 
 Asset EditorのEngine Simulatorパネルへ「Engine Simulator計算CSVを取り込む」ボタンを追加しました。OSのファイル選択ダイアログからCSVを選択し、検証に成功した場合だけ出力曲線へ適用します。適用元CSVのパスと時刻はVehicleDataAssetおよびJSONへ保存されます。CSV検証失敗時は正式Assetを変更しません。
+
+
+## 追加実装（2026-12-19）
+
+### KsRacing Engine Audio Runtimeデータ
+
+`KsRacingEngineAudioRuntime`を追加し、Engine Simulator解析結果から独自音響Runtimeへ渡すための保存形式を用意しました。VehicleDataAssetには、気筒数、点火順序、吸排気寸法、ターボ慣性、最大過給圧、元スクリプト、データ出所、警告を保存できます。JSON出力にも同じ情報を含めます。
+
+Runtime評価APIは、RPM・スロットル・負荷・ターボ回転数・過給圧・スロットル閉鎖状態から、4ストロークの燃焼パルスレート、排気脈動振幅、吸気振幅、ターボ音振幅、ブローオフ振幅を算出します。これはUE5の実サンプル波形やAudio Render Graphを生成するものではなく、音響生成へ渡す状態評価層です。点火順序に基づく音色差、実際の音声出力、SoundWave生成、オーディオスレッド上の再生はUE5.9実機で未検証・未実装です。
+
+### 燃料消費の推定区分
+
+推定物理バックエンドの燃料消費を、スロットルだけの比例計算から、トルク・出力負荷・RPM・スロットルを組み合わせた推定へ変更しました。`FVehiclePhysicsState::FuelConsumptionSource`には`MachineMakeEstimated`を設定し、Engine Simulator実測値と混同しないようにしています。Engine Simulatorから燃料消費量を取得するIPCまたは結果形式は、同梱Runtimeから確認できていないため、実測値としての適用は未実装です。

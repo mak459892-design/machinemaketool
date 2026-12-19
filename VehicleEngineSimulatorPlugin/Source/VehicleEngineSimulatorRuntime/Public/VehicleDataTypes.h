@@ -6,6 +6,7 @@
 #include "VehiclePhase4Data.h"
 #include "VehiclePhase5Data.h"
 #include "EngineSimulatorScriptAnalyzer.h"
+#include "KsRacingEngineAudioRuntime.h"
 #include "VehicleDataTypes.generated.h"
 
 UENUM(BlueprintType)
@@ -212,6 +213,9 @@ public:
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Engine Simulator")
     bool bUseEngineSimulatorAudio = true;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="KsRacing Engine Audio")
+    FKsRacingEngineAudioData KsRacingEngineAudio;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Engine Simulator")
     FString EngineSimulatorScriptFile;
