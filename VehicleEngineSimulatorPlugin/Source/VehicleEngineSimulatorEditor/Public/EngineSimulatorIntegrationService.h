@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "EngineSimulatorResultImporter.h"
 #include "VehicleDataTypes.h"
 #include "EngineSimulatorIntegrationService.generated.h"
 
@@ -90,4 +91,6 @@ public:
 
     UFUNCTION(BlueprintCallable, Category="Engine Simulator")
     static bool TerminateEngineSimulator(FString& OutError);
+
+    static bool ImportEngineSimulatorResultCsv(UVehicleDataAsset* VehicleAsset, const FString& CsvFile, FString& OutError);
 };

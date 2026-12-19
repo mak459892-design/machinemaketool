@@ -305,3 +305,35 @@ bool UEngineSimulatorIntegrationService::TerminateEngineSimulator(FString& OutEr
     GReviewDirectory.Reset();
     return true;
 }
+
+bool UEngineSimulatorIntegrationService::ImportEngineSimulatorResultCsv(UVehicleDataAsset* VehicleAsset, const FString& CsvFile, FString& OutError)
+{
+    OutError.Reset();
+    if (!VehicleAsset)
+    {
+        OutError = TEXT("VehicleDataAsset is null.");
+        return false;
+    }
+    if (CsvFile.IsEmpty() || !FPaths::FileExists(CsvFile))
+    {
+        OutError = TEXT("The Engine Simulator result CSV file does not exist.");
+        return false;
+    }
+    FString CsvText;
+    if (!FFileHelper::LoadFileToString(CsvText, *CsvFile))
+    {
+        OutError = TEXT("Failed to read the Engine Simulator result CSV file.");
+        return false;
+    }
+    const FEngineOutputImportResult ImportResult = FEngineSimulatorResultImporter::ImportCsvText(CsvText);
+    if (!ImportResult.bSucceeded)
+    {
+        OutError = FString::Join(ImportResult.Errors, TEXT("; "));
+        return false;
+    }
+    if (!FEngineSimulatorResultImporter::ApplyToAsset(*VehicleAsset, ImportResult, OutError)) return false;
+    VehicleAsset->EngineSimulatorResultImportPath = CsvFile;
+    VehicleAsset->EngineSimulatorResultImportUtc = FDateTime::UtcNow().ToIso8601();
+    VehicleAsset->MarkPackageDirty();
+    return true;
+}

@@ -234,6 +234,12 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Simulator Analysis")
     FString EngineSimulatorAnalysisUtc;
 
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Output")
+    FString EngineSimulatorResultImportPath;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Output")
+    FString EngineSimulatorResultImportUtc;
+
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Simulator")
     FString EngineSimulatorLastExportPath;
 

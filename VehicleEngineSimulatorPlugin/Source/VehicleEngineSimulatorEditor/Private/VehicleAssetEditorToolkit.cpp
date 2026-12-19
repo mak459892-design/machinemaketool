@@ -4,6 +4,8 @@
 #include "VehiclePreviewViewport.h"
 
 #include "Editor.h"
+#include "DesktopPlatformModule.h"
+#include "IDesktopPlatform.h"
 #include "Misc/Paths.h"
 #include "PropertyEditorModule.h"
 #include "Modules/ModuleManager.h"
@@ -131,11 +133,27 @@ TSharedRef<SDockTab> FVehicleAssetEditorToolkit::SpawnMainTab(const FSpawnTabArg
                         if (!UEngineSimulatorIntegrationService::TerminateEngineSimulator(Error)) UE_LOG(LogTemp, Warning, TEXT("Engine Simulator stop: %s"), *Error);
                         return FReply::Handled();
                     })]]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
+                [SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 4, 0)
+                    [SNew(SButton).Text(LOCTEXT("ImportEngineSimulatorCsv", "Engine Simulator計算CSVを取り込む")).OnClicked_Lambda([this]()
+                    {
+                        TArray<FString> SelectedFiles;
+                        const FString DefaultPath = FPaths::ProjectSavedDir();
+                        if (FDesktopPlatformModule::Get() && FDesktopPlatformModule::Get()->OpenFileDialog(nullptr, TEXT("Engine Simulator計算結果CSVを選択"), DefaultPath, TEXT(""), TEXT("CSV files (*.csv)|*.csv"), EFileDialogFlags::None, SelectedFiles) && SelectedFiles.Num() > 0)
+                        {
+                            FString Error;
+                            if (!UEngineSimulatorIntegrationService::ImportEngineSimulatorResultCsv(EditingAsset, SelectedFiles[0], Error))
+                                UE_LOG(LogTemp, Error, TEXT("Engine Simulator CSV import failed: %s"), *Error);
+                        }
+                        return FReply::Handled();
+                    })]]
                 + SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 4)
                 [SNew(STextBlock).Text_Lambda([this]()
                 {
                     const FEngineSimulatorRuntimeStatus Status = UEngineSimulatorIntegrationService::GetRuntimeStatus(EditingAsset);
-                    return FText::FromString(FString::Printf(TEXT("Engine Simulator: %s | Sync: %s | Script: %s"), Status.bRunning ? TEXT("Running") : TEXT("Stopped"), *Status.SyncState, *Status.LoadedEngineScript));
+                    const FString ResultPath = EditingAsset ? EditingAsset->EngineSimulatorResultImportPath : FString();
+                    return FText::FromString(FString::Printf(TEXT("Engine Simulator: %s | Sync: %s | Script: %s | Result CSV: %s"), Status.bRunning ? TEXT("Running") : TEXT("Stopped"), *Status.SyncState, *Status.LoadedEngineScript, *ResultPath));
                 })]
                 + SVerticalBox::Slot().FillHeight(1.0f)
                 [PreviewViewport.ToSharedRef()]]];

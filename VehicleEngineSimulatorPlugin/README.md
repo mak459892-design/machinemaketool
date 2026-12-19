@@ -128,3 +128,5 @@ Engine Simulatorのプロセス起動だけではスクリプト読み込み・�
 エンジン出力曲線には`EngineSimulatorCalculated`、`MachineMakeEstimated`、`UserEdited`、`Unknown`の出所を保持できるようにしました。各点のPowerはトルクとRPMから再計算し、最大トルク・最大出力・発生RPM・アイドルRPM・最高RPMを`FEngineOutputSummary`へ集計します。ユーザー編集済みの点は再計算時にトルク値を上書きせず、出力JSONにも出所と編集状態を保存します。実際のEngine Simulator計算結果を取得できていない場合に、推定値を計算値へ格上げする処理はありません。
 
 Engine Simulator本体から標準IPCで結果を取得できない制約に対して、`FEngineSimulatorResultImporter`へ検証付きCSV取り込みを追加しました。`rpm`と`torque_nm`列を必須とし、任意の`power_kw`列は信頼せず、RPMとトルクから再計算します。負値、非数値、重複RPM、空データは拒否し、成功した結果だけを`EngineSimulatorCalculated`としてAssetへ適用できます。これは外部へ実際に出力されたCSVを取り込む入口であり、Engine Simulatorプロセスの起動や計算成功を偽装するものではありません。
+
+Asset EditorのEngine Simulatorパネルへ「Engine Simulator計算CSVを取り込む」ボタンを追加しました。OSのファイル選択ダイアログからCSVを選択し、検証に成功した場合だけ出力曲線へ適用します。適用元CSVのパスと時刻はVehicleDataAssetおよびJSONへ保存されます。CSV検証失敗時は正式Assetを変更しません。

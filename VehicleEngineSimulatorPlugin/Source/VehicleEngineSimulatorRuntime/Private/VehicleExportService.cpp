@@ -26,6 +26,8 @@ bool FVehicleExportService::ExportJson(const UVehicleDataAsset& Asset, const FVe
     Root->SetStringField(TEXT("engine_simulator_analysis_utc"), Asset.EngineSimulatorAnalysisUtc);
     Root->SetStringField(TEXT("engine_simulator_analysis_hash"), Asset.EngineSimulatorAnalysis.SourceHash);
     Root->SetBoolField(TEXT("engine_simulator_analysis_syntax_valid"), Asset.EngineSimulatorAnalysis.bSyntaxValid);
+    Root->SetStringField(TEXT("engine_simulator_result_import_path"), Asset.EngineSimulatorResultImportPath);
+    Root->SetStringField(TEXT("engine_simulator_result_import_utc"), Asset.EngineSimulatorResultImportUtc);
     TArray<TSharedPtr<FJsonValue>> UnsupportedParameters;
     for (const FString& Unsupported : Asset.EngineSimulatorAnalysis.UnsupportedParameters)
         UnsupportedParameters.Add(MakeShared<FJsonValueString>(Unsupported));

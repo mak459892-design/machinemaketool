@@ -20,6 +20,8 @@ for needle in ("FEngineSimulatorAuthoringData", "EngineSimulatorRuntimeRoot", "E
     assert needle in data, needle
 for needle in ("EngineSimulatorSourceScript", "EngineSimulatorAnalysis", "EngineSimulatorAnalysisUtc"):
     assert needle in data, needle
+for needle in ("EngineSimulatorResultImportPath", "EngineSimulatorResultImportUtc"):
+    assert needle in data, needle
 for needle in ("EEngineDataSource", "FEngineOutputSummary", "bUserEdited", "EngineOutputSummary"):
     assert needle in data, needle
 for needle in ("CalculateOutputSummary", "RecalculateOutputCurve", "mixed_sources"):
@@ -28,17 +30,18 @@ for needle in ("AnalyzeScriptText", "HasParameter", "bSyntaxValid", "Unsupported
     assert needle in analyzer_h or needle in analyzer_cpp, needle
 for needle in ("ImportCsvText", "ApplyToAsset", "torque_nm", "power_kw", "bPowerColumnIgnoredAndRecomputed"):
     assert needle in importer_h or needle in importer_cpp, needle
-for needle in ("engine_simulator_settings", "compression_ratio", "engine_simulator_sync_state", "engine_simulator_analysis_hash", "engine_simulator_analysis_unsupported_parameters"):
+for needle in ("engine_simulator_settings", "compression_ratio", "engine_simulator_sync_state", "engine_simulator_analysis_hash", "engine_simulator_analysis_unsupported_parameters", "engine_simulator_result_import_path"):
     assert needle in export, needle
-for needle in ("ExportForReview", "SaveReviewCopy", "OpenInEngineSimulator", "GetRuntimeStatus", "ReloadLatestReview", "TerminateEngineSimulator"):
+for needle in ("ExportForReview", "SaveReviewCopy", "OpenInEngineSimulator", "GetRuntimeStatus", "ReloadLatestReview", "TerminateEngineSimulator", "ImportEngineSimulatorResultCsv"):
     assert needle in header and needle in source, needle
 for needle in ("main.mr", "CopyDirectoryTree", "CreateProc", "TerminateProc", "UnsupportedParameters", "compression_ratio", "GReviewDirectory", "ProcessState", "AnalyzeScriptText", "syntax validation failed"):
     assert needle in source, needle
-for needle in ("Engine Simulatorで開く", "現在の設定を書き出す", "最新設定で再読み込み", "確認用ファイルを保存", "Engine Simulatorの終了"):
+for needle in ("Engine Simulatorで開く", "現在の設定を書き出す", "最新設定で再読み込み", "確認用ファイルを保存", "Engine Simulatorの終了", "Engine Simulator計算CSVを取り込む"):
     assert needle in toolkit, needle
 assert "formal asset unchanged" in source
 assert "GetBundledRuntimeRoot" in source
 assert "Projects" in build
+assert "DesktopPlatform" in build
 assert (ROOT / "ThirdParty/EngineSimulatorRuntime/bin/engine-sim-app.exe").is_file()
 assert (ROOT / "ThirdParty/EngineSimulatorRuntime/assets/main.mr").is_file()
 license_text = (ROOT / "ThirdParty/EngineSimulatorRuntime/LICENSE").read_text(encoding="utf-8")
