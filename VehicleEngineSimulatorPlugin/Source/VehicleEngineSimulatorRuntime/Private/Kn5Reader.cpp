@@ -12,7 +12,7 @@ namespace
 
         bool CanRead(int64 Count) const
         {
-            return Count >= 0 && Position >= 0 && Position + Count <= Bytes.Num();
+            return Count >= 0 && Position >= 0 && Position <= Bytes.Num() && Count <= Bytes.Num() - Position;
         }
 
         bool ReadRaw(void* Destination, int64 Count)
@@ -116,6 +116,70 @@ namespace
         return false;
     }
 
+    bool ReadMatrix(FKn5BinaryReader& Reader, FMatrix& OutMatrix)
+    {
+        float Values[16];
+        if (!Reader.ReadRaw(Values, sizeof(Values)))
+        {
+            return false;
+        }
+        OutMatrix = FMatrix::Identity;
+        for (int32 Row = 0; Row < 4; ++Row)
+        {
+            for (int32 Column = 0; Column < 4; ++Column)
+            {
+                OutMatrix.M[Row][Column] = Values[Row * 4 + Column];
+            }
+        }
+        return true;
+    }
+
+    bool ReadVertexData(FKn5BinaryReader& Reader, FKn5NodeRecord& OutNode, bool bSkinned)
+    {
+        OutNode.VertexStrideBytes = bSkinned ? 76 : 44;
+        OutNode.Positions.SetNumUninitialized(OutNode.VertexCount);
+        OutNode.Normals.SetNumUninitialized(OutNode.VertexCount);
+        OutNode.UVs.SetNumUninitialized(OutNode.VertexCount);
+        OutNode.Tangents.SetNumUninitialized(OutNode.VertexCount);
+        if (bSkinned)
+        {
+            OutNode.SkinWeights.SetNumUninitialized(OutNode.VertexCount);
+            OutNode.BoneIndices.SetNumUninitialized(OutNode.VertexCount);
+        }
+        for (int32 VertexIndex = 0; VertexIndex < OutNode.VertexCount; ++VertexIndex)
+        {
+            float Position[3], Normal[3], UV[2], Tangent[3];
+            if (!Reader.ReadRaw(Position, sizeof(Position)) || !Reader.ReadRaw(Normal, sizeof(Normal)) ||
+                !Reader.ReadRaw(UV, sizeof(UV)) || !Reader.ReadRaw(Tangent, sizeof(Tangent)))
+            {
+                return false;
+            }
+            OutNode.Positions[VertexIndex] = FVector(Position[0], Position[1], Position[2]);
+            OutNode.Normals[VertexIndex] = FVector(Normal[0], Normal[1], Normal[2]);
+            OutNode.UVs[VertexIndex] = FVector2D(UV[0], UV[1]);
+            OutNode.Tangents[VertexIndex] = FVector(Tangent[0], Tangent[1], Tangent[2]);
+            if (bSkinned)
+            {
+                float Weights[4], BoneIndices[4];
+                if (!Reader.ReadRaw(Weights, sizeof(Weights)) || !Reader.ReadRaw(BoneIndices, sizeof(BoneIndices)))
+                {
+                    return false;
+                }
+                OutNode.SkinWeights[VertexIndex] = FVector4(Weights[0], Weights[1], Weights[2], Weights[3]);
+                OutNode.BoneIndices[VertexIndex] = FVector4(BoneIndices[0], BoneIndices[1], BoneIndices[2], BoneIndices[3]);
+            }
+        }
+        OutNode.Indices.SetNumUninitialized(OutNode.IndexCount);
+        for (int32 Index = 0; Index < OutNode.IndexCount; ++Index)
+        {
+            if (!Reader.ReadRaw(&OutNode.Indices[Index], sizeof(uint16)))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
     bool ReadNode(FKn5BinaryReader& Reader, FKn5NodeRecord& OutNode, FKn5ReadReport& Report, int32 Depth)
     {
         if (Depth > 1024)
@@ -135,8 +199,7 @@ namespace
 
         if (OutNode.NodeClass == 1)
         {
-            float Matrix[16];
-            if (!Reader.ReadRaw(Matrix, sizeof(Matrix))) return false;
+            if (!ReadMatrix(Reader, OutNode.LocalTransform)) return false;
         }
         else
         {
@@ -149,19 +212,17 @@ namespace
             if (OutNode.NodeClass == 3)
             {
                 if (!Reader.Count(TEXT("bone"), OutNode.BoneCount)) return false;
+                OutNode.BoneNames.SetNum(OutNode.BoneCount);
+                OutNode.InverseBindMatrices.SetNum(OutNode.BoneCount);
                 for (int32 BoneIndex = 0; BoneIndex < OutNode.BoneCount; ++BoneIndex)
                 {
-                    FString BoneName;
-                    float InverseBind[16];
-                    if (!Reader.String(BoneName) || !Reader.ReadRaw(InverseBind, sizeof(InverseBind))) return false;
+                    if (!Reader.String(OutNode.BoneNames[BoneIndex]) || !ReadMatrix(Reader, OutNode.InverseBindMatrices[BoneIndex])) return false;
                 }
             }
 
-            const int64 VertexSize = OutNode.NodeClass == 2 ? 44 : 76;
             if (!Reader.Count(TEXT("vertex"), OutNode.VertexCount) ||
-                !Reader.Skip(static_cast<int64>(OutNode.VertexCount) * VertexSize) ||
                 !Reader.Count(TEXT("index"), OutNode.IndexCount) ||
-                !Reader.Skip(static_cast<int64>(OutNode.IndexCount) * sizeof(uint16)) ||
+                !ReadVertexData(Reader, OutNode, OutNode.NodeClass == 3) ||
                 !Reader.UInt32(OutNode.MaterialId) || !Reader.UInt32(OutNode.Layer))
             {
                 return false;
@@ -236,7 +297,7 @@ bool FKn5Reader::ReadBytes(const TArray<uint8>& Bytes, const FString& SourceName
         FKn5TextureRecord Texture;
         int32 Active = 0;
         uint32 Size = 0;
-        if (!Reader.Int32(Active) || !Reader.String(Texture.Name) || !Reader.UInt32(Size)) return false;
+        if (!Reader.Int32(Active) || !Reader.String(Texture.Name) || !Reader.UInt32(Size) || Size > MAX_int32) return false;
         Texture.bActive = Active == 1;
         if (bLoadTextures)
         {
@@ -278,6 +339,10 @@ bool FKn5Reader::ReadBytes(const TArray<uint8>& Bytes, const FString& SourceName
     }
 
     if (!ReadNode(Reader, OutDocument.Root, OutReport, 0)) return false;
+    if (Reader.Tell() < Bytes.Num())
+    {
+        OutReport.Warnings.Add(FString::Printf(TEXT("KN5 contains %lld trailing bytes after the node hierarchy."), Bytes.Num() - Reader.Tell()));
+    }
     OutReport.bSuccess = OutReport.Errors.Num() == 0;
     return OutReport.bSuccess;
 }

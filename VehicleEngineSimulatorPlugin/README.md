@@ -1,4 +1,82 @@
 
+## 15. Phase 5：データベース・プリセット・破損・出力・最適化
+
+Phase 5では、制作した車両を再利用・比較・交換できるようにするためのデータ構造を追加しました。`FVehiclePresetReference`はエンジン、変速機、サスペンション、タイヤ、ブレーキ、空力などのプリセット参照を保存するための共通形式です。プリセットはID、表示名、説明、元Asset、タグを持ち、純正仕様・チューニング仕様・競技仕様を分離して管理できます。
+
+`UVehicleDatabaseAsset`は車両ID、表示名、メーカー、年式、Assetパス、タグをまとめるデータベースAssetです。将来の検索、メーカー分類、年式分類、車両比較画面、プリセット一覧へ接続できます。
+
+`FVehicleDamageDefinition`はパーツ単位の破損設定を保存します。耐久値、破損判定閾値、破損時の脱落、破損マテリアルを記録します。現在は設定保存と出力のみで、実際の衝突判定、破損アニメーション、物理脱落、破損シミュレーションは別の物理・ダメージシステムに接続する段階です。
+
+`FVehicleExportService`は車両データを交換用JSONへ出力します。データバージョン、車両名、乾燥重量、Engine Simulator参照、エンジン出力曲線、燃料タンク、チューニングバリアント、破損定義を出力します。JSONはUnreal Assetそのものの代替ではなく、検証、バックアップ、外部ツール連携、再インポートのための交換形式です。Asset参照やテクスチャ本体は別途UnrealのAsset管理と組み合わせます。
+
+`BuildOptimizationReport()`は、パーツ数、マテリアル数、テクスチャ参照数、テレメトリーサンプル数を集計し、LOD、パーツ統合、マテリアルスロット統合、テレメトリー分割・ダウンサンプリングの推奨を返します。自動的に元Assetを破壊する最適化は行わず、推奨事項を提示してユーザーが適用する方式です。
+
+Phase 5で追加したものは、保存・出力・検証・推奨の基盤です。車両データベース検索UI、プリセット適用UI、差分表示、完全なJSON再インポート、Asset依存関係の自動修復、実破損物理、LOD自動生成、実プロジェクトでのパッケージング検証は今後のEditor／Build工程で追加します。
+
+## 17. Phase 6：専用Vehicle Asset Editor基盤
+
+Phase 6では、`UVehicleDataAsset`をUnreal Editorから直接開く専用Asset Editor基盤を追加しました。`FVehicleAssetTypeActions`をAssetToolsへ登録しているため、Vehicle Data Assetをダブルクリックすると`FVehicleAssetEditorToolkit`が起動します。
+
+Toolkitには、車両プレビュー領域、パーツ一覧、Property EditorによるDetailsパネル、構造確認用のValidationパネルを配置しました。パーツ一覧にはパーツID、カテゴリ、重量を表示し、Detailsパネルでは既存の燃料、Engine Simulator参照、出力曲線、駆動系、サスペンション、タイヤ、ブレーキ、空力、リバリー、サウンドなどの`UPROPERTY`を標準のUnreal編集機能で確認できます。Asset EditorのレイアウトはTabManagerで管理し、標準Toolkitの保存、Undo／Redo基盤を利用します。
+
+現段階のプレビュー領域は、Phase 6のEditor接続境界を示すプレースホルダーです。実際のPreview Scene、Static／Skeletal Meshの表示、パーツ選択と3D表示の双方向同期、インポート操作、詳細な検証ルール、自動保存、コピー・複製操作は後続のPhase 6増分およびPhase 7で実装します。未実装部分をUI上で明示し、未接続の機能を完成済みとして扱わない設計にしています。
+
+静的確認は`tools/phase6_static_validate.py`で実行できます。UE5.9本体とUnrealBuildToolはこの環境にないため、Engineによるコンパイル、Editor起動、実Asset生成は未検証です。
+
+## 18. Phase 7：モデルインポートとパーツ制作基盤
+
+Phase 7では、形式ごとに処理が分散しないよう、`FVehicleImportSettings`、`FVehicleImportAnalysis`、`UVehicleImportService`を追加しました。対応形式はKN5、FBX、OBJ、glTF、GLBです。入力ファイルの存在、拡張子、推奨出力先、再利用設定、ノードからのパーツ生成方針、ピボット・左右ミラー設定を共通の設定として保持します。
+
+KN5については既存のC++ `FKn5Reader`をEditor側から呼び出し、ヘッダー認識、メッシュ数、Skinned Mesh数、マテリアル数、警告、エラーを解析結果へ反映します。保護・暗号化されたKN5、認識できないヘッダー、存在しない入力はインポート可能とせず、推測による補完も行いません。FBX、OBJ、glTF、GLBはUnreal Editorの各Import Factoryへ委譲する境界を明示し、解析サービスがジオメトリを勝手に生成しない設計です。
+
+`RecordImport()`は、成功・失敗、入力形式、絶対パス、警告、エラーを`UVehicleDataAsset::ImportHistory`へ追加してAssetをDirtyにします。元ファイルを上書きせず、再インポート時の重複回避や実Asset生成は既存のAsset Generation Serviceおよび後続Editor接続へ渡せるようにしています。
+
+静的確認は`tools/phase7_static_validate.py`で実行できます。UE5.9のImport Factory、Preview Scene、Static／Skeletal Mesh生成を実際に起動する検証は、UE5.9本体を含む環境で行う必要があります。
+
+## 19. Phase 8：物理バックエンドと走行テスト基盤
+
+Phase 8では、`UVehiclePhysicsAdapterComponent`を追加し、同じ`UVehicleDataAsset`を物理バックエンドへ渡すための共通境界を作成しました。`IVehiclePhysicsBackendAdapter`はバックエンド名、利用可能性、状態送信を抽象化し、Chaos Vehiclesなどの実物理実装を後から接続できる契約にしています。現在のRuntime実装は、外部物理エンジンを装って結果を生成せず、明示的に`Estimate`状態として基礎式による推定を行います。
+
+推定ステップでは、Engine Simulatorの出力曲線からRPMごとのトルクを取得し、変速比、ファイナルドライブ、駆動効率、ホイール半径から駆動力を計算します。空気抵抗、転がり抵抗、ブレーキ抵抗を加味し、速度、加速度、RPM、ギア、接地状態を`FVehiclePhysicsState`へ保存します。入力はスロットル、ブレーキ、ステアリング、ギアを持つ`FVehicleControlInput`として共通化しています。
+
+燃料は既存の`UVehicleMassFuelComponent`へ接続します。推定ステップごとにスロットルに応じて燃料を消費し、燃料質量、車両総重量、タンク位置を使って重心を再計算します。その結果、走行中に燃料が減ると総重量と重心が更新され、物理Adapterの状態にも反映されます。Preview、Estimate、Simulation、Recordedを列挙値で区別できるため、推定値を実物理結果として扱わない構造です。
+
+静的確認は`tools/phase8_static_validate.py`で実行できます。UE5.9本体、Chaos Vehicles、実車Actor、入力マッピングがないため、実物理シミュレーション、タイヤ接地、サスペンション作動、Editor走行テストの起動検証は未実施です。これらはAdapter実装を差し替える次工程で接続します。
+
+## 20. Phase 9：テレメトリー、解析、比較、チューニング基盤
+
+Phase 9では、`UVehicleTelemetryService`と`UVehicleTelemetryRecorderComponent`を追加しました。`FTelemetryRecording`の妥当性を検証し、時系列の並び、負の時刻、空記録、Preview／Dummyデータの扱いを明示します。実走行データと簡易・仮データを区別したまま、検証済みの記録だけを`UVehicleDataAsset::TelemetryRecordings`へ保存できます。
+
+記録は`StartRecording()`、`CaptureSample()`、`StopRecording()`で保存でき、`BeginPlayback()`では任意の時刻を線形補間して再生します。速度、RPM、スロットル、ブレーキ、速度ベクトル、車体回転を補間し、ギアは隣接サンプルの近い側を選択します。`CompareRecordings()`は共通時間範囲を一定間隔でサンプリングし、速度、RPM、スロットル、ブレーキの差分を`FTelemetryComparisonPoint`として返します。
+
+`EvaluateTuningVariant()`は、保存済みEngine Simulator出力曲線のピーク出力にエンジン出力倍率を適用し、ベースラインとの差分を評価します。ファイナルドライブ、サスペンション、タイヤの倍率は設定値として保持しますが、実測結果を偽装せず、実物理バックエンドが必要であることを仮定として出力します。これにより、解析画面は推定値・実物理値・記録値を区別して表示できます。
+
+静的確認は`tools/phase9_static_validate.py`で実行できます。グラフ描画、複数記録のEditor重ね合わせ、Chaos実走行データからの自動Capture、実物理によるチューニング効果の測定は、UE5.9 EditorとPhase 8の物理Adapter接続後に追加します。
+
+## 21. Phase 10：マテリアル、リバリー、サウンド、アニメーション基盤
+
+Phase 10では、`UVehiclePresentationService`を追加し、VehicleDataAssetに保存された表示・音響・アニメーション設定をRuntimeで評価できるようにしました。マテリアルスロットのMetallic、Roughnessを0〜1へ正規化し、名前なしスロットや不正な値を警告・エラーとして扱います。編集後はAssetをDirtyにして保存対象へ反映します。
+
+リバリーはレイヤー数、左右ミラー対象数、テクスチャ未設定レイヤーを`FVehicleLiveryPlan`へ集計します。実テクスチャ合成やUVペイントはEditor側の描画工程へ分離し、解析段階でテクスチャを勝手に生成しません。`FAnimationTrackData`はキーフレーム数と時刻順を検証し、`SampleAnimationTrack()`で時刻に応じたTransform補間を行います。キーが不正な場合は利用可能な範囲だけを評価します。
+
+サウンドは`FSoundChannelData`をRPM、スロットル、負荷へ連動させ、実行時の音量・ピッチ・有効ソースを`FVehicleSoundRuntimeValue`へ返します。Engine Simulator音源を指定したチャンネルは、既存Engine Simulatorを参照する設定を優先し、別の生成音源へ置き換えません。Engine Simulatorの利用フラグやスクリプトが未設定の場合は警告対象です。
+
+ダッシュボードはテレメトリーチャンネル値をゲージ、針、テキスト、警告灯などの要素へ結び付け、警告灯は値が0.5を超えたときに警告状態として返します。実マテリアル生成、3Dビューポートへのリバリー適用、タイムラインUI、音声Assetの実再生、UMG／Slateダッシュボード表示は、UE5.9 Editor接続工程で追加します。
+
+静的確認は`tools/phase10_static_validate.py`で実行できます。
+
+## 22. Phase 11：データベース、プリセット、依存関係、破損基盤
+
+Phase 11では、`UVehicleManagementService`を追加し、既存の`UVehicleDatabaseAsset`、`FVehiclePresetReference`、`FVehicleTuningVariant`、`FVehicleDamageDefinition`を一貫した管理APIへ接続しました。データベース検索は車両ID、表示名、メーカー、年式、タグを条件にでき、条件未指定時の挙動も明示しています。
+
+車両Assetの複製は`DuplicateVehicleAsset()`でUnrealのObject複製機構を使い、元Assetを変更せず派生Assetを作成します。依存関係検証では、パーツIDの重複、存在しない親パーツ、未設定Asset参照、破損定義からの欠損パーツ参照、プリセットIDの重複や参照切れを検出します。自動修復や推測による参照差し替えは行わず、エラーと警告を`FVehicleDependencyIssue`として返します。
+
+プリセットは参照先が存在するかを`FVehiclePresetApplicationPlan`として確認し、参照パスが空の場合は適用可能と扱いません。チューニングバリアントは標準値1.0との変更差分を`FVehicleTuningDiffEntry`へ変換し、適用前後を確認できるようにします。実際のプリセットAssetロードと各カテゴリへの反映はEditor／Asset管理工程へ分離しています。
+
+破損は`EvaluateDamage()`で耐久値、破損判定閾値、破損時マテリアル、脱落フラグを評価します。物理的な衝突判定、実際のマテリアル切替、パーツ脱落は行わず、`FVehicleDamageRuntimeState`に結果を返します。これにより、破損設定を将来の物理Adapterから独立して保存できます。
+
+静的確認は`tools/phase11_static_validate.py`で実行できます。UE5.9 Editor上のAsset検索UI、実プリセットAssetロード、参照修復ウィザード、衝突物理、実マテリアル切替は未接続です。
+
 ## 23. Phase 12：出力、互換性、最適化、品質保証基盤
 
 Phase 12では、`UVehicleQualityService`を追加し、既存JSON出力を品質検証とパッケージ計画へ接続しました。`FVehicleQualitySettings`でパーツ数、マテリアルスロット数、テレメトリーサンプル数の上限、Asset参照必須、Engine Simulator参照必須を設定できます。`ValidateForExport()`は依存関係、表示名、データバージョン、リバリー参照を確認し、Info／Warning／Errorを分けた`FVehicleQualityIssue`として返します。
@@ -8,3 +86,11 @@ LODとコリジョンは、現在のVehicleDataAssetだけではUnreal Meshの�
 `BuildDeterministicFingerprint()`は、同じVehicleDataAssetから同じJSONが生成されることを確認するため、出力JSONのCRCベース指紋を生成します。`BuildPackagePlan()`はJSON、マニフェスト、依存Assetパス、検証結果をまとめ、`ExportJsonAndManifest()`はJSON交換ファイルと`VehiclePackageManifest-1`マニフェストを別出力先へ保存します。元Assetは上書きせず、依存関係と指紋をマニフェストへ記録します。
 
 静的確認は`tools/phase12_static_validate.py`で実行できます。Unreal標準Asset移行、実参照収集、LOD／コリジョンのMesh検査、Cook前検証、Packaging、UE5.9 Editor起動、変換器を含む完全な回帰テストは、UE5.9本体を含む環境で追加検証する必要があります。
+
+## 24. 既存実処理の修正版・今回の修正範囲
+
+添付の修正指示書に基づき、KN5 Readerはメッシュの頂点座標、法線、UV、タンジェント、インデックス、ノードTransform、Skinned Meshのウェイト・ボーンインデックス・逆バインド行列を中間データへ保持するよう修正しました。変換器の標準KN5レイアウトに従い、未対応形式を推測せず、ファイル境界・文字列長・要素数・巨大テクスチャを拒否します。
+
+外部KN5変換完了とUnreal Asset生成完了を混同しないよう、Asset生成結果に`bExternalConversionCompleted`、`bUnrealAssetsGenerated`、`bRequiresUnrealEditorImport`を追加しました。UE5.9 Editorを介した実Asset生成が完了していない場合、成功扱いにせず明示的な警告を返します。
+
+UE5.9本体がないため、C++コンパイル、UHT、実3Dビューポート、Editor Import Factory、Static／Skeletal Mesh Asset生成、Material／Texture保存、Chaos走行、Cook、Packagingは今回も未検証です。静的検証の合格をUE5.9動作確認済みとは扱いません。

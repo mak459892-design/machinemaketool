@@ -58,6 +58,15 @@ struct FVehicleAssetGenerationResult
     bool bProcessStarted = false;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle Generation")
+    bool bExternalConversionCompleted = false;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle Generation")
+    bool bUnrealAssetsGenerated = false;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle Generation")
+    bool bRequiresUnrealEditorImport = true;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle Generation")
     int32 ReturnCode = INDEX_NONE;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle Generation")

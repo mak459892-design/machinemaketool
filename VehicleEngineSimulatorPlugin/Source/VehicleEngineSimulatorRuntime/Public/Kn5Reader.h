@@ -25,6 +25,7 @@ struct FKn5NodeRecord
     int32 NodeClass = 0;
     FString Name;
     bool bActive = false;
+    FMatrix LocalTransform = FMatrix::Identity;
     bool bCastShadows = true;
     bool bVisible = true;
     bool bTransparent = false;
@@ -36,6 +37,16 @@ struct FKn5NodeRecord
     int32 VertexCount = 0;
     int32 IndexCount = 0;
     int32 BoneCount = 0;
+    int32 VertexStrideBytes = 0;
+    TArray<FVector> Positions;
+    TArray<FVector> Normals;
+    TArray<FVector2D> UVs;
+    TArray<FVector> Tangents;
+    TArray<FVector4> SkinWeights;
+    TArray<FVector4> BoneIndices;
+    TArray<uint16> Indices;
+    TArray<FString> BoneNames;
+    TArray<FMatrix> InverseBindMatrices;
     TArray<FKn5NodeRecord> Children;
 };
 
