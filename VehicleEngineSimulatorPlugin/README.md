@@ -1,18 +1,10 @@
 
-## 15. Phase 5：データベース・プリセット・破損・出力・最適化
+## 17. Phase 6：専用Vehicle Asset Editor基盤
 
-Phase 5では、制作した車両を再利用・比較・交換できるようにするためのデータ構造を追加しました。`FVehiclePresetReference`はエンジン、変速機、サスペンション、タイヤ、ブレーキ、空力などのプリセット参照を保存するための共通形式です。プリセットはID、表示名、説明、元Asset、タグを持ち、純正仕様・チューニング仕様・競技仕様を分離して管理できます。
+Phase 6では、`UVehicleDataAsset`をUnreal Editorから直接開く専用Asset Editor基盤を追加しました。`FVehicleAssetTypeActions`をAssetToolsへ登録しているため、Vehicle Data Assetをダブルクリックすると`FVehicleAssetEditorToolkit`が起動します。
 
-`UVehicleDatabaseAsset`は車両ID、表示名、メーカー、年式、Assetパス、タグをまとめるデータベースAssetです。将来の検索、メーカー分類、年式分類、車両比較画面、プリセット一覧へ接続できます。
+Toolkitには、車両プレビュー領域、パーツ一覧、Property EditorによるDetailsパネル、構造確認用のValidationパネルを配置しました。パーツ一覧にはパーツID、カテゴリ、重量を表示し、Detailsパネルでは既存の燃料、Engine Simulator参照、出力曲線、駆動系、サスペンション、タイヤ、ブレーキ、空力、リバリー、サウンドなどの`UPROPERTY`を標準のUnreal編集機能で確認できます。Asset EditorのレイアウトはTabManagerで管理し、標準Toolkitの保存、Undo／Redo基盤を利用します。
 
-`FVehicleDamageDefinition`はパーツ単位の破損設定を保存します。耐久値、破損判定閾値、破損時の脱落、破損マテリアルを記録します。現在は設定保存と出力のみで、実際の衝突判定、破損アニメーション、物理脱落、破損シミュレーションは別の物理・ダメージシステムに接続する段階です。
+現段階のプレビュー領域は、Phase 6のEditor接続境界を示すプレースホルダーです。実際のPreview Scene、Static／Skeletal Meshの表示、パーツ選択と3D表示の双方向同期、インポート操作、詳細な検証ルール、自動保存、コピー・複製操作は後続のPhase 6増分およびPhase 7で実装します。未実装部分をUI上で明示し、未接続の機能を完成済みとして扱わない設計にしています。
 
-`FVehicleExportService`は車両データを交換用JSONへ出力します。データバージョン、車両名、乾燥重量、Engine Simulator参照、エンジン出力曲線、燃料タンク、チューニングバリアント、破損定義を出力します。JSONはUnreal Assetそのものの代替ではなく、検証、バックアップ、外部ツール連携、再インポートのための交換形式です。Asset参照やテクスチャ本体は別途UnrealのAsset管理と組み合わせます。
-
-`BuildOptimizationReport()`は、パーツ数、マテリアル数、テクスチャ参照数、テレメトリーサンプル数を集計し、LOD、パーツ統合、マテリアルスロット統合、テレメトリー分割・ダウンサンプリングの推奨を返します。自動的に元Assetを破壊する最適化は行わず、推奨事項を提示してユーザーが適用する方式です。
-
-Phase 5で追加したものは、保存・出力・検証・推奨の基盤です。車両データベース検索UI、プリセット適用UI、差分表示、完全なJSON再インポート、Asset依存関係の自動修復、実破損物理、LOD自動生成、実プロジェクトでのパッケージング検証は今後のEditor／Build工程で追加します。
-
-## 16. Phase 6以降のロードマップ
-
-Phase 6以降の実装順序、依存関係、主なクラス、完了条件、次に実装する機能は、独立した[ROADMAP.md](ROADMAP.md)にまとめています。次の優先実装は、Runtimeデータを編集・検証・保存できる専用Asset Editorです。
+静的確認は`tools/phase6_static_validate.py`で実行できます。UE5.9本体とUnrealBuildToolはこの環境にないため、Engineによるコンパイル、Editor起動、実Asset生成は未検証です。

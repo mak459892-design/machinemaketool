@@ -1,0 +1,35 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Toolkits/AssetEditorToolkit.h"
+#include "VehicleDataTypes.h"
+
+class IDetailsView;
+class FVehicleAssetTypeActions;
+
+class FVehicleAssetEditorToolkit : public FAssetEditorToolkit, public FGCObject
+{
+public:
+    void Initialize(const EToolkitMode::Type Mode, const TSharedPtr<IToolkitHost>& InitToolkitHost, UVehicleDataAsset* InAsset);
+
+    virtual FName GetToolkitFName() const override { return TEXT("VehicleAssetEditor"); }
+    virtual FText GetBaseToolkitName() const override { return NSLOCTEXT("VehicleEditor", "AppLabel", "Vehicle Authoring"); }
+    virtual FString GetWorldCentricTabPrefix() const override { return TEXT("Vehicle"); }
+    virtual FLinearColor GetWorldCentricTabColorScale() const override { return FLinearColor(0.15f, 0.35f, 0.75f); }
+    virtual void AddReferencedObjects(FReferenceCollector& Collector) override;
+    virtual void RegisterTabSpawners(const TSharedRef<FTabManager>& TabManager) override;
+    virtual void UnregisterTabSpawners(const TSharedRef<FTabManager>& TabManager) override;
+
+private:
+    TSharedRef<SDockTab> SpawnMainTab(const FSpawnTabArgs& Args);
+    TSharedRef<SDockTab> SpawnDetailsTab(const FSpawnTabArgs& Args);
+    TSharedRef<SDockTab> SpawnValidationTab(const FSpawnTabArgs& Args);
+    TSharedRef<SDockTab> SpawnPartsTab(const FSpawnTabArgs& Args);
+    void BuildPartItems();
+
+private:
+    UVehicleDataAsset* EditingAsset = nullptr;
+    TSharedPtr<IDetailsView> DetailsView;
+    TArray<TSharedPtr<FString>> PartItems;
+    TSharedPtr<class STreeView<TSharedPtr<FString>>> PartTree;
+};
