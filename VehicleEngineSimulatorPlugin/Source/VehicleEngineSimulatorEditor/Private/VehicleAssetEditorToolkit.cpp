@@ -15,6 +15,7 @@
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Input/SNumericEntryBox.h"
+#include "Widgets/Input/SSearchBox.h"
 #include "Widgets/Layout/SHorizontalBox.h"
 #include "Widgets/Views/STreeView.h"
 #include "Styling/AppStyle.h"
@@ -85,6 +86,12 @@ TSharedRef<SDockTab> FVehicleAssetEditorToolkit::SpawnMainTab(const FSpawnTabArg
             [SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
                 [SNew(STextBlock).Text(LOCTEXT("PreviewTitle", "3D Vehicle Preview"))]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
+                [SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 4, 0)
+                    [SNew(SButton).Text(LOCTEXT("Wireframe", "Wireframe")).OnClicked_Lambda([this]() { if (PreviewViewport.IsValid()) PreviewViewport->ToggleWireframe(); return FReply::Handled(); })]
+                    + SHorizontalBox::Slot().AutoWidth()
+                    [SNew(SButton).Text(LOCTEXT("Collision", "Collision")).OnClicked_Lambda([this]() { if (PreviewViewport.IsValid()) PreviewViewport->ToggleCollision(); return FReply::Handled(); })]]
                 + SVerticalBox::Slot().FillHeight(1.0f)
                 [PreviewViewport.ToSharedRef()]]];
 }
@@ -107,9 +114,12 @@ TSharedRef<SDockTab> FVehicleAssetEditorToolkit::SpawnPartsTab(const FSpawnTabAr
     return SNew(SDockTab).Label(LOCTEXT("PartsLabel", "Parts"))
         [SNew(SBorder).Padding(6.0f)
             [SNew(SVerticalBox)
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
+                [SNew(SSearchBox).HintText(LOCTEXT("PartSearchHint", "Search parts")).OnTextChanged(this, &FVehicleAssetEditorToolkit::HandlePartSearchChanged)]
                 + SVerticalBox::Slot().FillHeight(1.0f)
                 [SAssignNew(PartTree, STreeView<TSharedPtr<FName>>)
                     .TreeItemsSource(&PartItems)
+                    .SelectionMode(ESelectionMode::Multi)
                     .OnSelectionChanged(this, &FVehicleAssetEditorToolkit::HandlePartSelection)
                     .OnGenerateRow_Lambda([this](TSharedPtr<FName> Item, const TSharedRef<STableViewBase>& OwnerTable)
                     {
@@ -186,17 +196,35 @@ void FVehicleAssetEditorToolkit::BuildPartItems()
     if (!EditingAsset) return;
     for (const FVehiclePartData& Part : EditingAsset->Parts)
     {
-        PartItems.Add(MakeShared<FName>(Part.PartId));
+        if (PartSearchText.IsEmpty() || Part.PartId.ToString().Contains(PartSearchText.ToString(), ESearchCase::IgnoreCase) || Part.Category.ToString().Contains(PartSearchText.ToString(), ESearchCase::IgnoreCase))
+        {
+            PartItems.Add(MakeShared<FName>(Part.PartId));
+        }
     }
 }
 
 void FVehicleAssetEditorToolkit::HandlePartSelection(TSharedPtr<FName> Item, ESelectInfo::Type SelectInfo)
 {
     SelectedPartId = Item.IsValid() ? *Item : NAME_None;
+    SelectedPartIds.Reset();
+    if (PartTree.IsValid())
+    {
+        for (const TSharedPtr<FName>& Selected : PartTree->GetSelectedItems())
+        {
+            if (Selected.IsValid()) SelectedPartIds.Add(*Selected);
+        }
+    }
     if (PreviewViewport.IsValid())
     {
         PreviewViewport->FocusVehicle();
     }
+}
+
+void FVehicleAssetEditorToolkit::HandlePartSearchChanged(const FText& SearchText)
+{
+    PartSearchText = SearchText;
+    BuildPartItems();
+    if (PartTree.IsValid()) PartTree->RequestTreeRefresh();
 }
 
 FReply FVehicleAssetEditorToolkit::ToggleSelectedPartVisibility()

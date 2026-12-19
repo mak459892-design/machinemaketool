@@ -135,3 +135,23 @@ void SVehiclePreviewViewport::FocusVehicle()
         ViewportClient->Invalidate();
     }
 }
+
+void SVehiclePreviewViewport::ToggleWireframe()
+{
+    bWireframe = !bWireframe;
+    if (ViewportClient.IsValid())
+    {
+        ViewportClient->SetViewMode(bWireframe ? VMI_Wireframe : VMI_Lit);
+        ViewportClient->Invalidate();
+    }
+}
+
+void SVehiclePreviewViewport::ToggleCollision()
+{
+    bShowCollision = !bShowCollision;
+    if (ViewportClient.IsValid())
+    {
+        ViewportClient->EngineShowFlags.Collision = bShowCollision;
+        ViewportClient->Invalidate();
+    }
+}

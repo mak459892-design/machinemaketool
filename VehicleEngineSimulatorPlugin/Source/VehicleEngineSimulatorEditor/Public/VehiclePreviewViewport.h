@@ -19,6 +19,8 @@ public:
 
     void RefreshPreview();
     void FocusVehicle();
+    void ToggleWireframe();
+    void ToggleCollision();
 
 protected:
     virtual TSharedRef<FEditorViewportClient> MakeEditorViewportClient() override;
@@ -32,4 +34,6 @@ private:
     FPreviewScene PreviewScene;
     TSharedPtr<FEditorViewportClient> ViewportClient;
     TArray<TObjectPtr<UActorComponent>> PreviewComponents;
+    bool bWireframe = false;
+    bool bShowCollision = false;
 };

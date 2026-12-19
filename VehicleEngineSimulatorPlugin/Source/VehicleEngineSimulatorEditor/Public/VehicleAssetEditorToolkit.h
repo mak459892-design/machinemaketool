@@ -29,6 +29,7 @@ private:
     TSharedRef<SDockTab> SpawnPartsTab(const FSpawnTabArgs& Args);
     void BuildPartItems();
     void HandlePartSelection(TSharedPtr<FName> Item, ESelectInfo::Type SelectInfo);
+    void HandlePartSearchChanged(const FText& SearchText);
     FReply ToggleSelectedPartVisibility();
     FReply DuplicateSelectedPart();
     FReply RemoveSelectedPart();
@@ -48,4 +49,6 @@ private:
     TSharedPtr<SEditableTextBox> ParentIdInput;
     TSharedPtr<SEditableTextBox> CategoryInput;
     FName SelectedPartId = NAME_None;
+    FText PartSearchText;
+    TSet<FName> SelectedPartIds;
 };
