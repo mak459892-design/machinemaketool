@@ -1,12 +1,10 @@
 
-## 22. Phase 11：データベース、プリセット、依存関係、破損基盤
+## 23. Phase 12：出力、互換性、最適化、品質保証基盤
 
-Phase 11では、`UVehicleManagementService`を追加し、既存の`UVehicleDatabaseAsset`、`FVehiclePresetReference`、`FVehicleTuningVariant`、`FVehicleDamageDefinition`を一貫した管理APIへ接続しました。データベース検索は車両ID、表示名、メーカー、年式、タグを条件にでき、条件未指定時の挙動も明示しています。
+Phase 12では、`UVehicleQualityService`を追加し、既存JSON出力を品質検証とパッケージ計画へ接続しました。`FVehicleQualitySettings`でパーツ数、マテリアルスロット数、テレメトリーサンプル数の上限、Asset参照必須、Engine Simulator参照必須を設定できます。`ValidateForExport()`は依存関係、表示名、データバージョン、リバリー参照を確認し、Info／Warning／Errorを分けた`FVehicleQualityIssue`として返します。
 
-車両Assetの複製は`DuplicateVehicleAsset()`でUnrealのObject複製機構を使い、元Assetを変更せず派生Assetを作成します。依存関係検証では、パーツIDの重複、存在しない親パーツ、未設定Asset参照、破損定義からの欠損パーツ参照、プリセットIDの重複や参照切れを検出します。自動修復や推測による参照差し替えは行わず、エラーと警告を`FVehicleDependencyIssue`として返します。
+LODとコリジョンは、現在のVehicleDataAssetだけではUnreal Meshの実データを検証できないため、自動合格にせず`LOD_UNVERIFIED`、`COLLISION_UNVERIFIED`として警告します。これにより、未検証項目を品質保証済みと誤認しません。`ValidateBatch()`では複数車両を同じ規則で一括検証できます。
 
-プリセットは参照先が存在するかを`FVehiclePresetApplicationPlan`として確認し、参照パスが空の場合は適用可能と扱いません。チューニングバリアントは標準値1.0との変更差分を`FVehicleTuningDiffEntry`へ変換し、適用前後を確認できるようにします。実際のプリセットAssetロードと各カテゴリへの反映はEditor／Asset管理工程へ分離しています。
+`BuildDeterministicFingerprint()`は、同じVehicleDataAssetから同じJSONが生成されることを確認するため、出力JSONのCRCベース指紋を生成します。`BuildPackagePlan()`はJSON、マニフェスト、依存Assetパス、検証結果をまとめ、`ExportJsonAndManifest()`はJSON交換ファイルと`VehiclePackageManifest-1`マニフェストを別出力先へ保存します。元Assetは上書きせず、依存関係と指紋をマニフェストへ記録します。
 
-破損は`EvaluateDamage()`で耐久値、破損判定閾値、破損時マテリアル、脱落フラグを評価します。物理的な衝突判定、実際のマテリアル切替、パーツ脱落は行わず、`FVehicleDamageRuntimeState`に結果を返します。これにより、破損設定を将来の物理Adapterから独立して保存できます。
-
-静的確認は`tools/phase11_static_validate.py`で実行できます。UE5.9 Editor上のAsset検索UI、実プリセットAssetロード、参照修復ウィザード、衝突物理、実マテリアル切替は未接続です。
+静的確認は`tools/phase12_static_validate.py`で実行できます。Unreal標準Asset移行、実参照収集、LOD／コリジョンのMesh検査、Cook前検証、Packaging、UE5.9 Editor起動、変換器を含む完全な回帰テストは、UE5.9本体を含む環境で追加検証する必要があります。
