@@ -24,9 +24,12 @@ required = [
     "Source/VehicleEngineSimulatorRuntime/Public/VehicleAuthoringData.h",
     "Source/VehicleEngineSimulatorRuntime/Public/VehiclePerformanceCalculator.h",
     "Source/VehicleEngineSimulatorRuntime/Public/VehicleImportReport.h",
+    "Source/VehicleEngineSimulatorRuntime/Public/VehiclePhase3Data.h",
+    "Source/VehicleEngineSimulatorRuntime/Public/VehicleImportInspector.h",
     "Source/VehicleEngineSimulatorRuntime/Private/VehicleMassFuelComponent.cpp",
     "Source/VehicleEngineSimulatorRuntime/Private/EngineSimulatorBridge.cpp",
     "Source/VehicleEngineSimulatorRuntime/Private/VehiclePerformanceCalculator.cpp",
+    "Source/VehicleEngineSimulatorRuntime/Private/VehicleImportInspector.cpp",
     "Source/VehicleEngineSimulatorRuntime/Private/VehicleDataValidator.cpp",
     "Resources/engine_sim_vehicle_template.mr",
 ]
@@ -52,6 +55,15 @@ calculator_cpp = (ROOT / "Source/VehicleEngineSimulatorRuntime/Private/VehiclePe
 for invariant in ["CalculateWheelTorque", "CalculateVehicleSpeedKph", "CalculateAerodynamicForces", "EstimateBrakingDistanceM"]:
     if invariant not in calculator_cpp:
         errors.append(f"performance calculator invariant missing: {invariant}")
+
+phase3_h = (ROOT / "Source/VehicleEngineSimulatorRuntime/Public/VehiclePhase3Data.h").read_text()
+for invariant in ["FOrthographicReference", "FSuspensionGeometryDefinition", "FMaterialSlotData", "FLiveryLayerData", "FAnimationTrackData", "FSoundChannelData", "FDashboardElementData", "FKn5CapabilityReport"]:
+    if invariant not in phase3_h:
+        errors.append(f"phase3 data invariant missing: {invariant}")
+
+inspector_cpp = (ROOT / "Source/VehicleEngineSimulatorRuntime/Private/VehicleImportInspector.cpp").read_text()
+if "InspectKn5" not in inspector_cpp or "no mesh or material data is inferred" not in inspector_cpp:
+    errors.append("KN5 technical-validation boundary is incomplete")
 
 if errors:
     print("STATIC VALIDATION FAILED")

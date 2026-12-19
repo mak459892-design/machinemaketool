@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "VehicleAuthoringData.h"
+#include "VehiclePhase3Data.h"
 #include "VehicleDataTypes.generated.h"
 
 USTRUCT(BlueprintType)
@@ -175,4 +176,25 @@ public:
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Telemetry")
     TArray<FTelemetryChannel> TelemetryChannels;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="References")
+    TArray<FOrthographicReference> OrthographicReferences;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Suspension Geometry")
+    TArray<FSuspensionGeometryDefinition> SuspensionGeometry;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Materials")
+    TArray<FMaterialSlotData> MaterialSlots;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Livery")
+    TArray<FLiveryLayerData> LiveryLayers;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Animation")
+    TArray<FAnimationTrackData> AnimationTracks;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Sound")
+    TArray<FSoundChannelData> SoundChannels;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dashboard")
+    TArray<FDashboardElementData> DashboardElements;
 };
