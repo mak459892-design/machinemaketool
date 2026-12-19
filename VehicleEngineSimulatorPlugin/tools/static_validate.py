@@ -35,6 +35,8 @@ required = [
     "Source/VehicleEngineSimulatorRuntime/Private/Kn5ConverterBridge.cpp",
     "Source/VehicleEngineSimulatorRuntime/Private/Kn5Reader.cpp",
     "Source/VehicleEngineSimulatorRuntime/Private/VehicleDataValidator.cpp",
+    "Source/VehicleEngineSimulatorEditor/Public/VehicleAssetGenerationService.h",
+    "Source/VehicleEngineSimulatorEditor/Private/VehicleAssetGenerationService.cpp",
     "Resources/engine_sim_vehicle_template.mr",
 ]
 for relative in required:
