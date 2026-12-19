@@ -107,6 +107,15 @@ public:
     static FVehicleImportResult ImportSource(const FVehicleImportSettings& Settings);
 
     UFUNCTION(BlueprintCallable, Category="Vehicle Import")
+    static FVehicleImportResult ImportSourceToVehicle(UVehicleDataAsset* VehicleAsset, const FVehicleImportSettings& Settings);
+
+    UFUNCTION(BlueprintCallable, Category="Vehicle Import")
+    static TArray<FVehicleImportResult> ImportSourcesToVehicle(UVehicleDataAsset* VehicleAsset, const TArray<FVehicleImportSettings>& Settings);
+
+    UFUNCTION(BlueprintCallable, Category="Vehicle Import")
+    static int32 CreatePartsFromKn5(UVehicleDataAsset* VehicleAsset, const FString& SourceFile, bool bIncludeInactive, FString& OutError);
+
+    UFUNCTION(BlueprintCallable, Category="Vehicle Import")
     static bool RecordImport(UVehicleDataAsset* VehicleAsset, const FVehicleImportSettings& Settings, const FVehicleImportAnalysis& Analysis);
 
     UFUNCTION(BlueprintPure, Category="Vehicle Import")

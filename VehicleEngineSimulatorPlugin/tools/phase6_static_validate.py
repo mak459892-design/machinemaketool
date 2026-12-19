@@ -38,7 +38,7 @@ required = {
         "EAsyncExecution::ThreadPool", "ReadPipe", "TerminateProc", "timed out", "CompleteOnGameThread"
     ],
     "Source/VehicleEngineSimulatorEditor/Public/VehicleImportService.h": [
-        "FVehicleImportResult", "ImportSource", "ImportedAssetCount", "bAssetsCreated"
+        "FVehicleImportResult", "ImportSource", "ImportSourceToVehicle", "ImportSourcesToVehicle", "CreatePartsFromKn5", "ImportedAssetCount", "bAssetsCreated"
     ],
     "Source/VehicleEngineSimulatorEditor/Private/VehicleImportService.cpp": [
         "UAssetToolsSubsystem", "ImportAssets", "ImportedAssetPaths", "AssetTools subsystem is unavailable"

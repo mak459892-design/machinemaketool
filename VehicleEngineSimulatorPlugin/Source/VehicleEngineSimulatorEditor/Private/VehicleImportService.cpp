@@ -17,6 +17,45 @@ namespace
         if (Extension == TEXT("glb")) return TEXT("GLB");
         return TEXT("Unknown");
     }
+
+    FName MakeUniquePartId(const UVehicleDataAsset* Asset, const FString& RawName)
+    {
+        FString Base = RawName.IsEmpty() ? TEXT("ImportedPart") : RawName;
+        Base.ReplaceInline(TEXT(" "), TEXT("_"));
+        FName Candidate(*Base);
+        int32 Suffix = 2;
+        while (Asset && Asset->Parts.ContainsByPredicate([Candidate](const FVehiclePartData& Part) { return Part.PartId == Candidate; }))
+        {
+            Candidate = FName(*FString::Printf(TEXT("%s_%d"), *Base, Suffix++));
+        }
+        return Candidate;
+    }
+
+    int32 AppendKn5Parts(UVehicleDataAsset* Asset, const FKn5NodeRecord& Node, FName ParentId, bool bIncludeInactive)
+    {
+        if (!Asset) return 0;
+        if (!bIncludeInactive && !Node.bActive) return 0;
+        FName CurrentParent = ParentId;
+        int32 Added = 0;
+        const bool bRenderableMesh = Node.NodeClass == 2 || Node.NodeClass == 3;
+        if (bRenderableMesh && Node.bRenderable)
+        {
+            FVehiclePartData Part;
+            Part.PartId = MakeUniquePartId(Asset, Node.Name);
+            Part.ParentPartId = ParentId;
+            Part.Category = Node.NodeClass == 3 ? FName(TEXT("SkinnedMesh")) : FName(TEXT("StaticMesh"));
+            Part.LocalTransform = FTransform(Node.LocalTransform);
+            Part.bVisible = Node.bVisible;
+            Asset->Parts.Add(MoveTemp(Part));
+            CurrentParent = Asset->Parts.Last().PartId;
+            ++Added;
+        }
+        for (const FKn5NodeRecord& Child : Node.Children)
+        {
+            Added += AppendKn5Parts(Asset, Child, CurrentParent, bIncludeInactive);
+        }
+        return Added;
+    }
 }
 
 bool UVehicleImportService::IsSupportedExtension(const FString& Filename)
@@ -144,6 +183,99 @@ FVehicleImportResult UVehicleImportService::ImportSource(const FVehicleImportSet
         Result.Errors.Add(FString::Printf(TEXT("Unreal import produced no assets for %s."), *Analysis.NormalizedSourceFile));
     }
     return Result;
+}
+
+FVehicleImportResult UVehicleImportService::ImportSourceToVehicle(UVehicleDataAsset* VehicleAsset, const FVehicleImportSettings& Settings)
+{
+    FVehicleImportResult Result;
+    if (!VehicleAsset)
+    {
+        Result.Errors.Add(TEXT("VehicleAsset is null; imported assets were not associated."));
+        return Result;
+    }
+
+    const FVehicleImportAnalysis Analysis = AnalyzeSource(Settings);
+    Result.bAnalysisSucceeded = Analysis.bCanImport;
+    Result.Warnings = Analysis.Warnings;
+    Result.Errors = Analysis.Errors;
+    if (!Analysis.bCanImport) return Result;
+
+    if (Analysis.Format == TEXT("KN5"))
+    {
+        FString PartError;
+        const int32 AddedParts = CreatePartsFromKn5(VehicleAsset, Analysis.NormalizedSourceFile, Settings.bIncludeInactiveKn5Nodes, PartError);
+        if (AddedParts <= 0)
+        {
+            Result.Errors.Add(PartError.IsEmpty() ? TEXT("KN5 contained no renderable parts.") : PartError);
+            return Result;
+        }
+        Result.ImportedAssetCount = AddedParts;
+        Result.bAssetsCreated = true;
+        RecordImport(VehicleAsset, Settings, Analysis);
+        return Result;
+    }
+
+    const FVehicleImportResult ImportResult = ImportSource(Settings);
+    Result = ImportResult;
+    if (!Result.bAssetsCreated) return Result;
+
+    TArray<UObject*> ImportedAssets;
+    for (const FString& AssetPath : Result.ImportedAssetPaths)
+    {
+        if (UObject* ImportedAsset = LoadObject<UObject>(nullptr, *AssetPath))
+        {
+            ImportedAssets.Add(ImportedAsset);
+        }
+    }
+    if (ImportedAssets.Num() == 0)
+    {
+        Result.bAssetsCreated = false;
+        Result.Errors.Add(TEXT("Imported assets could not be loaded for vehicle-part association."));
+        return Result;
+    }
+
+    VehicleAsset->Modify();
+    for (UObject* ImportedAsset : ImportedAssets)
+    {
+        FVehiclePartData Part;
+        Part.PartId = MakeUniquePartId(VehicleAsset, ImportedAsset->GetName());
+        Part.Category = FName(TEXT("ImportedAsset"));
+        Part.Asset = ImportedAsset;
+        VehicleAsset->Parts.Add(MoveTemp(Part));
+    }
+    VehicleAsset->MarkPackageDirty();
+    RecordImport(VehicleAsset, Settings, Analysis);
+    return Result;
+}
+
+TArray<FVehicleImportResult> UVehicleImportService::ImportSourcesToVehicle(UVehicleDataAsset* VehicleAsset, const TArray<FVehicleImportSettings>& Settings)
+{
+    TArray<FVehicleImportResult> Results;
+    Results.Reserve(Settings.Num());
+    for (const FVehicleImportSettings& Item : Settings)
+    {
+        Results.Add(ImportSourceToVehicle(VehicleAsset, Item));
+    }
+    return Results;
+}
+
+int32 UVehicleImportService::CreatePartsFromKn5(UVehicleDataAsset* VehicleAsset, const FString& SourceFile, bool bIncludeInactive, FString& OutError)
+{
+    OutError.Reset();
+    if (!VehicleAsset) { OutError = TEXT("VehicleAsset is null."); return 0; }
+    if (SourceFile.IsEmpty() || !FPaths::FileExists(SourceFile)) { OutError = TEXT("KN5 source file does not exist."); return 0; }
+    FKn5Document Document;
+    FKn5ReadReport Report;
+    if (!FKn5Reader::ReadFile(FPaths::ConvertRelativePathToFull(SourceFile), Document, Report, false))
+    {
+        OutError = FString::Join(Report.Errors, TEXT("; "));
+        return 0;
+    }
+    const FScopedTransaction Transaction(NSLOCTEXT("VehicleImport", "CreateKn5Parts", "Create vehicle parts from KN5 hierarchy"));
+    VehicleAsset->Modify();
+    const int32 Added = AppendKn5Parts(VehicleAsset, Document.Root, NAME_None, bIncludeInactive);
+    VehicleAsset->MarkPackageDirty();
+    return Added;
 }
 
 bool UVehicleImportService::RecordImport(UVehicleDataAsset* VehicleAsset, const FVehicleImportSettings& Settings, const FVehicleImportAnalysis& Analysis)
