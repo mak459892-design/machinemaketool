@@ -1,0 +1,9 @@
+// Engine Simulator integration contract.
+// This file is intentionally a source reference only; the plugin does not generate audio.
+import "engine_sim.mr"
+
+// Replace ENGINE_NODE with a node defined by the existing Engine Simulator script.
+// The existing Engine Simulator application remains the authoritative audio source.
+// run(
+//     engine: ENGINE_NODE()
+// )

@@ -1,0 +1,132 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "VehicleDataTypes.generated.h"
+
+USTRUCT(BlueprintType)
+struct FEngineOutputPoint
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Engine Output", meta=(ClampMin="0.0"))
+    float RPM = 0.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Engine Output", meta=(ClampMin="0.0"))
+    float TorqueNm = 0.0f;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Output")
+    float PowerKw = 0.0f;
+
+    void RecalculatePower()
+    {
+        PowerKw = TorqueNm * RPM * 2.0f * PI / 60000.0f;
+    }
+};
+
+USTRUCT(BlueprintType)
+struct FVehicleMassElement
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Mass")
+    FName Id = NAME_None;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Mass", meta=(ClampMin="0.0"))
+    float MassKg = 0.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Mass")
+    FVector LocalCenterOfMass = FVector::ZeroVector;
+};
+
+USTRUCT(BlueprintType)
+struct FFuelTankDefinition
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Fuel", meta=(ClampMin="0.0"))
+    float MaximumFuelLiters = 0.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Fuel", meta=(ClampMin="0.0"))
+    float InitialFuelLiters = 0.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Fuel", meta=(ClampMin="0.0"))
+    float FuelDensityKgPerLiter = 0.745f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Fuel")
+    FVector TankLocalPosition = FVector::ZeroVector;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Fuel", meta=(ClampMin="0.0"))
+    float TankDryMassKg = 0.0f;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Fuel")
+    float CurrentFuelLiters = 0.0f;
+
+    void Normalize()
+    {
+        MaximumFuelLiters = FMath::Max(0.0f, MaximumFuelLiters);
+        FuelDensityKgPerLiter = FMath::Max(0.0f, FuelDensityKgPerLiter);
+        InitialFuelLiters = FMath::Clamp(InitialFuelLiters, 0.0f, MaximumFuelLiters);
+        CurrentFuelLiters = FMath::Clamp(CurrentFuelLiters, 0.0f, MaximumFuelLiters);
+    }
+
+    float GetFuelMassKg() const { return CurrentFuelLiters * FuelDensityKgPerLiter; }
+    float GetFullFuelMassKg() const { return MaximumFuelLiters * FuelDensityKgPerLiter; }
+};
+
+USTRUCT(BlueprintType)
+struct FVehicleMassState
+{
+    GENERATED_BODY()
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Mass")
+    float DryMassKg = 0.0f;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Mass")
+    float FuelMassKg = 0.0f;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Mass")
+    float TotalMassKg = 0.0f;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Mass")
+    FVector CenterOfMass = FVector::ZeroVector;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Mass")
+    FVector FuelCenterOfMass = FVector::ZeroVector;
+};
+
+UCLASS(BlueprintType)
+class VEHICLEENGINESIMULATORRUNTIME_API UVehicleDataAsset : public UDataAsset
+{
+    GENERATED_BODY()
+
+public:
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle")
+    int32 DataVersion = 1;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle")
+    FText DisplayName;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Mass", meta=(ClampMin="0.0"))
+    float BaseDryMassKg = 0.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Mass")
+    FVector BaseCenterOfMass = FVector::ZeroVector;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Mass")
+    TArray<FVehicleMassElement> MassElements;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Fuel")
+    TArray<FFuelTankDefinition> FuelTanks;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Engine Simulator")
+    bool bUseEngineSimulatorAudio = true;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Engine Simulator")
+    FString EngineSimulatorScriptFile;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Engine Simulator")
+    FString EngineSimulatorEngineNode;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Engine Output")
+    TArray<FEngineOutputPoint> EngineOutputCurve;
+};

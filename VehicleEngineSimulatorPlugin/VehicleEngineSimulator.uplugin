@@ -1,0 +1,23 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "0.1.0-static",
+  "FriendlyName": "Vehicle Engine Simulator Integration",
+  "Description": "Runtime data bridge for Engine Simulator scripts, engine output, and fuel-mass center-of-gravity updates.",
+  "Category": "Vehicle",
+  "CreatedBy": "Vehicle Tools",
+  "CanContainContent": false,
+  "IsBetaVersion": true,
+  "Modules": [
+    {
+      "Name": "VehicleEngineSimulatorRuntime",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    },
+    {
+      "Name": "VehicleEngineSimulatorEditor",
+      "Type": "Editor",
+      "LoadingPhase": "Default"
+    }
+  ]
+}
