@@ -27,4 +27,7 @@ public:
 
     UFUNCTION(BlueprintCallable, Category="Vehicle Parts")
     static bool SetVisibility(UVehicleDataAsset* VehicleAsset, FName PartId, bool bVisible, FString& OutError);
+
+    UFUNCTION(BlueprintCallable, Category="Vehicle Parts")
+    static bool SetTransform(UVehicleDataAsset* VehicleAsset, FName PartId, const FTransform& LocalTransform, FString& OutError);
 };

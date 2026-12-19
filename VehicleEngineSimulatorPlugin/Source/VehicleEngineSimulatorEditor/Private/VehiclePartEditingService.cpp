@@ -1,4 +1,5 @@
 #include "VehiclePartEditingService.h"
+#include "ScopedTransaction.h"
 
 namespace
 {
@@ -19,10 +20,7 @@ namespace
 
     FTransform GetWorldTransform(const UVehicleDataAsset* Asset, int32 PartIndex, int32 Depth = 0)
     {
-        if (!Asset || !Asset->Parts.IsValidIndex(PartIndex) || Depth > Asset->Parts.Num())
-        {
-            return FTransform::Identity;
-        }
+        if (!Asset || !Asset->Parts.IsValidIndex(PartIndex) || Depth > Asset->Parts.Num()) return FTransform::Identity;
         const FVehiclePartData& Part = Asset->Parts[PartIndex];
         const int32 ParentIndex = FindPart(Asset, Part.ParentPartId);
         return ParentIndex == INDEX_NONE ? Part.LocalTransform : Part.LocalTransform * GetWorldTransform(Asset, ParentIndex, Depth + 1);
@@ -60,6 +58,7 @@ bool UVehiclePartEditingService::AddPart(UVehicleDataAsset* VehicleAsset, FName 
     }
     if (!ParentExistsOrRoot(VehicleAsset, ParentPartId)) { OutError = TEXT("Parent part does not exist."); return false; }
     if (WouldCreateCycle(VehicleAsset, PartId, ParentPartId)) { OutError = TEXT("Parent relationship would create a cycle."); return false; }
+    const FScopedTransaction Transaction(NSLOCTEXT("VehicleParts", "AddPart", "Add vehicle part"));
     VehicleAsset->Modify();
     FVehiclePartData Part;
     Part.PartId = PartId;
@@ -86,6 +85,7 @@ bool UVehiclePartEditingService::RemovePart(UVehicleDataAsset* VehicleAsset, FNa
             ChildWorldTransforms.Add(TPair<FName, FTransform>(Part.PartId, GetWorldTransform(VehicleAsset, ChildIndex)));
         }
     }
+    const FScopedTransaction Transaction(NSLOCTEXT("VehicleParts", "RemovePart", "Remove vehicle part"));
     VehicleAsset->Modify();
     VehicleAsset->Parts.RemoveAt(Index);
     const int32 NewParentIndex = FindPart(VehicleAsset, NewParent);
@@ -114,6 +114,7 @@ bool UVehiclePartEditingService::DuplicatePart(UVehicleDataAsset* VehicleAsset, 
     const int32 SourceIndex = FindPart(VehicleAsset, SourcePartId);
     if (SourceIndex == INDEX_NONE) { OutError = TEXT("Source part was not found."); return false; }
     if (NewPartId.IsNone() || FindPart(VehicleAsset, NewPartId) != INDEX_NONE) { OutError = TEXT("New PartId is invalid or already exists."); return false; }
+    const FScopedTransaction Transaction(NSLOCTEXT("VehicleParts", "DuplicatePart", "Duplicate vehicle part"));
     VehicleAsset->Modify();
     FVehiclePartData Copy = VehicleAsset->Parts[SourceIndex];
     Copy.PartId = NewPartId;
@@ -129,6 +130,7 @@ bool UVehiclePartEditingService::RenamePart(UVehicleDataAsset* VehicleAsset, FNa
     const int32 Index = FindPart(VehicleAsset, OldPartId);
     if (Index == INDEX_NONE) { OutError = TEXT("Part was not found."); return false; }
     if (NewPartId.IsNone() || FindPart(VehicleAsset, NewPartId) != INDEX_NONE) { OutError = TEXT("New PartId is invalid or already exists."); return false; }
+    const FScopedTransaction Transaction(NSLOCTEXT("VehicleParts", "RenamePart", "Rename vehicle part"));
     VehicleAsset->Modify();
     VehicleAsset->Parts[Index].PartId = NewPartId;
     for (FVehiclePartData& Part : VehicleAsset->Parts) if (Part.ParentPartId == OldPartId) Part.ParentPartId = NewPartId;
@@ -148,6 +150,7 @@ bool UVehiclePartEditingService::SetParent(UVehicleDataAsset* VehicleAsset, FNam
     const FTransform WorldTransform = GetWorldTransform(VehicleAsset, PartIndex);
     const int32 ParentIndex = FindPart(VehicleAsset, NewParentPartId);
     const FTransform ParentWorld = ParentIndex == INDEX_NONE ? FTransform::Identity : GetWorldTransform(VehicleAsset, ParentIndex);
+    const FScopedTransaction Transaction(NSLOCTEXT("VehicleParts", "SetParent", "Change vehicle part parent"));
     VehicleAsset->Modify();
     VehicleAsset->Parts[PartIndex].ParentPartId = NewParentPartId;
     VehicleAsset->Parts[PartIndex].LocalTransform = WorldTransform.GetRelativeTransform(ParentWorld);
@@ -161,8 +164,27 @@ bool UVehiclePartEditingService::SetVisibility(UVehicleDataAsset* VehicleAsset, 
     if (!BeginEdit(VehicleAsset, PartId, OutError)) return false;
     const int32 Index = FindPart(VehicleAsset, PartId);
     if (Index == INDEX_NONE) { OutError = TEXT("Part was not found."); return false; }
+    const FScopedTransaction Transaction(NSLOCTEXT("VehicleParts", "SetVisibility", "Change vehicle part visibility"));
     VehicleAsset->Modify();
     VehicleAsset->Parts[Index].bVisible = bVisible;
+    VehicleAsset->MarkPackageDirty();
+    return true;
+}
+
+bool UVehiclePartEditingService::SetTransform(UVehicleDataAsset* VehicleAsset, FName PartId, const FTransform& LocalTransform, FString& OutError)
+{
+    OutError.Reset();
+    if (!BeginEdit(VehicleAsset, PartId, OutError)) return false;
+    const int32 Index = FindPart(VehicleAsset, PartId);
+    if (Index == INDEX_NONE) { OutError = TEXT("Part was not found."); return false; }
+    if (!LocalTransform.IsValid() || !LocalTransform.GetLocation().IsFinite() || !LocalTransform.GetScale3D().IsFinite())
+    {
+        OutError = TEXT("LocalTransform contains invalid values.");
+        return false;
+    }
+    const FScopedTransaction Transaction(NSLOCTEXT("VehicleParts", "SetTransform", "Edit vehicle part transform"));
+    VehicleAsset->Modify();
+    VehicleAsset->Parts[Index].LocalTransform = LocalTransform;
     VehicleAsset->MarkPackageDirty();
     return true;
 }

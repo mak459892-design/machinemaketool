@@ -29,6 +29,8 @@ private:
     void BuildPartItems();
     void HandlePartSelection(TSharedPtr<FName> Item, ESelectInfo::Type SelectInfo);
     FReply ToggleSelectedPartVisibility();
+    FReply DuplicateSelectedPart();
+    FReply RemoveSelectedPart();
 
 private:
     UVehicleDataAsset* EditingAsset = nullptr;

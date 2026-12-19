@@ -129,7 +129,13 @@ TSharedRef<SDockTab> FVehicleAssetEditorToolkit::SpawnPartsTab(const FSpawnTabAr
                 + SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)
                 [SNew(SButton)
                     .Text(LOCTEXT("ToggleVisibility", "Toggle selected visibility"))
-                    .OnClicked(this, &FVehicleAssetEditorToolkit::ToggleSelectedPartVisibility)]]];
+                    .OnClicked(this, &FVehicleAssetEditorToolkit::ToggleSelectedPartVisibility)]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
+                [SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().FillWidth(1.0f).Padding(0, 0, 2, 0)
+                    [SNew(SButton).Text(LOCTEXT("DuplicatePart", "Duplicate")).OnClicked(this, &FVehicleAssetEditorToolkit::DuplicateSelectedPart)]
+                    + SHorizontalBox::Slot().FillWidth(1.0f).Padding(2, 0, 0, 0)
+                    [SNew(SButton).Text(LOCTEXT("RemovePart", "Remove")).OnClicked(this, &FVehicleAssetEditorToolkit::RemoveSelectedPart)]]];
 }
 
 void FVehicleAssetEditorToolkit::BuildPartItems()
@@ -170,6 +176,41 @@ FReply FVehicleAssetEditorToolkit::ToggleSelectedPartVisibility()
     FString Error;
     if (UVehiclePartEditingService::SetVisibility(EditingAsset, SelectedPartId, !bCurrentVisibility, Error))
     {
+        BuildPartItems();
+        if (PartTree.IsValid()) PartTree->RequestTreeRefresh();
+        if (PreviewViewport.IsValid()) PreviewViewport->RefreshPreview();
+    }
+    return FReply::Handled();
+}
+
+FReply FVehicleAssetEditorToolkit::DuplicateSelectedPart()
+{
+    if (!EditingAsset || SelectedPartId == NAME_None) return FReply::Handled();
+    FName NewPartId = FName(*(SelectedPartId.ToString() + TEXT("_Copy")));
+    int32 Suffix = 2;
+    while (EditingAsset->Parts.ContainsByPredicate([NewPartId](const FVehiclePartData& Part) { return Part.PartId == NewPartId; }))
+    {
+        NewPartId = FName(*(SelectedPartId.ToString() + FString::Printf(TEXT("_Copy%d"), Suffix++)));
+    }
+    FString Error;
+    if (UVehiclePartEditingService::DuplicatePart(EditingAsset, SelectedPartId, NewPartId, Error))
+    {
+        SelectedPartId = NewPartId;
+        BuildPartItems();
+        if (PartTree.IsValid()) PartTree->RequestTreeRefresh();
+        if (PreviewViewport.IsValid()) PreviewViewport->RefreshPreview();
+    }
+    return FReply::Handled();
+}
+
+FReply FVehicleAssetEditorToolkit::RemoveSelectedPart()
+{
+    if (!EditingAsset || SelectedPartId == NAME_None) return FReply::Handled();
+    const FName RemovedPartId = SelectedPartId;
+    FString Error;
+    if (UVehiclePartEditingService::RemovePart(EditingAsset, RemovedPartId, Error))
+    {
+        SelectedPartId = NAME_None;
         BuildPartItems();
         if (PartTree.IsValid()) PartTree->RequestTreeRefresh();
         if (PreviewViewport.IsValid()) PreviewViewport->RefreshPreview();

@@ -26,10 +26,10 @@ required = {
         "RegisterAssetTypeActions", "UnregisterAssetTypeActions"
     ],
     "Source/VehicleEngineSimulatorEditor/Public/VehiclePartEditingService.h": [
-        "AddPart", "RemovePart", "DuplicatePart", "RenamePart", "SetParent", "SetVisibility"
+        "AddPart", "RemovePart", "DuplicatePart", "RenamePart", "SetParent", "SetVisibility", "SetTransform"
     ],
     "Source/VehicleEngineSimulatorEditor/Private/VehiclePartEditingService.cpp": [
-        "GetWorldTransform", "WouldCreateCycle", "GetRelativeTransform", "MarkPackageDirty"
+        "GetWorldTransform", "WouldCreateCycle", "GetRelativeTransform", "SetTransform", "FScopedTransaction", "MarkPackageDirty"
     ],
     "Source/VehicleEngineSimulatorEditor/Public/VehicleAssetGenerationTask.h": [
         "UVehicleAssetGenerationTask", "Start", "Cancel", "OnProgress", "OnCompleted"
