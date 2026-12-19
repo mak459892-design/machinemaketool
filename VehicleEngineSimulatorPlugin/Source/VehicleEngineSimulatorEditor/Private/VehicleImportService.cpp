@@ -1,0 +1,116 @@
+#include "VehicleImportService.h"
+
+#include "Kn5Reader.h"
+#include "Misc/Paths.h"
+
+namespace
+{
+    FString GetImportFormat(const FString& Filename)
+    {
+        const FString Extension = FPaths::GetExtension(Filename, false).ToLower();
+        if (Extension == TEXT("kn5")) return TEXT("KN5");
+        if (Extension == TEXT("fbx")) return TEXT("FBX");
+        if (Extension == TEXT("obj")) return TEXT("OBJ");
+        if (Extension == TEXT("gltf")) return TEXT("glTF");
+        if (Extension == TEXT("glb")) return TEXT("GLB");
+        return TEXT("Unknown");
+    }
+}
+
+bool UVehicleImportService::IsSupportedExtension(const FString& Filename)
+{
+    return GetImportFormat(Filename) != TEXT("Unknown");
+}
+
+FVehicleImportAnalysis UVehicleImportService::AnalyzeSource(const FVehicleImportSettings& Settings)
+{
+    FVehicleImportAnalysis Result;
+    Result.NormalizedSourceFile = FPaths::ConvertRelativePathToFull(Settings.SourceFile);
+    Result.Format = GetImportFormat(Result.NormalizedSourceFile);
+    Result.bSupported = Result.Format != TEXT("Unknown");
+    Result.RecommendedDestination = FPaths::Combine(Settings.DestinationFolder, FPaths::GetBaseFilename(Settings.SourceFile));
+
+    if (Settings.SourceFile.IsEmpty())
+    {
+        Result.Errors.Add(TEXT("Import source file is empty."));
+        return Result;
+    }
+    if (!Result.bSupported)
+    {
+        Result.Errors.Add(TEXT("Unsupported vehicle model format. Supported formats: KN5, FBX, OBJ, glTF, GLB."));
+        return Result;
+    }
+    if (!FPaths::FileExists(Result.NormalizedSourceFile))
+    {
+        Result.Errors.Add(TEXT("Import source file does not exist."));
+        return Result;
+    }
+
+    if (Result.Format == TEXT("KN5"))
+    {
+        FKn5Document Document;
+        FKn5ReadReport Report;
+        if (!FKn5Reader::ReadFile(Result.NormalizedSourceFile, Document, Report, false))
+        {
+            Result.Errors.Append(Report.Errors);
+            Result.Warnings.Append(Report.Warnings);
+            if (Report.bProtected)
+            {
+                Result.Errors.Add(TEXT("Protected or encrypted KN5 files are intentionally rejected."));
+            }
+            return Result;
+        }
+        Result.MeshCount = Report.MeshCount;
+        Result.SkinnedMeshCount = Report.SkinnedMeshCount;
+        Result.MaterialCount = Report.MaterialCount;
+        Result.Warnings.Append(Report.Warnings);
+        if (Report.bProtected)
+        {
+            Result.Errors.Add(TEXT("Protected or encrypted KN5 files are intentionally rejected."));
+            return Result;
+        }
+        if (!Report.bHeaderRecognized)
+        {
+            Result.Errors.Add(TEXT("KN5 header was not recognized."));
+            return Result;
+        }
+        if (Settings.bCreatePartsFromNodes)
+        {
+            Result.Warnings.Add(TEXT("KN5 node hierarchy will be proposed as vehicle parts; source data is not overwritten."));
+        }
+    }
+    else
+    {
+        Result.Warnings.Add(FString::Printf(TEXT("%s analysis is delegated to Unreal Editor import factories; no geometry is guessed by this service."), *Result.Format));
+    }
+
+    if (Settings.bAdjustPivot)
+    {
+        Result.Warnings.Add(TEXT("Pivot adjustment is planned and requires an explicit Editor import operation."));
+    }
+    if (Settings.bMirrorLeftRightParts)
+    {
+        Result.Warnings.Add(TEXT("Left/right mirroring is planned; no automatic duplicate parts are created during analysis."));
+    }
+    Result.bCanImport = Result.Errors.IsEmpty();
+    return Result;
+}
+
+bool UVehicleImportService::RecordImport(UVehicleDataAsset* VehicleAsset, const FVehicleImportSettings& Settings, const FVehicleImportAnalysis& Analysis)
+{
+    if (!VehicleAsset || Settings.SourceFile.IsEmpty())
+    {
+        return false;
+    }
+
+    FVehicleImportRecord Record;
+    Record.SourceFile = Analysis.NormalizedSourceFile;
+    Record.Format = Analysis.Format;
+    Record.bConversionSucceeded = Analysis.bCanImport;
+    Record.Warnings = Analysis.Warnings;
+    Record.Warnings.Append(Analysis.Errors);
+    VehicleAsset->Modify();
+    VehicleAsset->ImportHistory.Add(MoveTemp(Record));
+    VehicleAsset->MarkPackageDirty();
+    return true;
+}
