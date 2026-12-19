@@ -27,11 +27,14 @@ private:
     TSharedRef<SDockTab> SpawnValidationTab(const FSpawnTabArgs& Args);
     TSharedRef<SDockTab> SpawnPartsTab(const FSpawnTabArgs& Args);
     void BuildPartItems();
+    void HandlePartSelection(TSharedPtr<FName> Item, ESelectInfo::Type SelectInfo);
+    FReply ToggleSelectedPartVisibility();
 
 private:
     UVehicleDataAsset* EditingAsset = nullptr;
     TSharedPtr<IDetailsView> DetailsView;
     TSharedPtr<SVehiclePreviewViewport> PreviewViewport;
-    TArray<TSharedPtr<FString>> PartItems;
-    TSharedPtr<class STreeView<TSharedPtr<FString>>> PartTree;
+    TArray<TSharedPtr<FName>> PartItems;
+    TSharedPtr<class STreeView<TSharedPtr<FName>>> PartTree;
+    FName SelectedPartId = NAME_None;
 };

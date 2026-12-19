@@ -70,6 +70,30 @@ struct FVehicleImportAnalysis
     TArray<FString> Errors;
 };
 
+USTRUCT(BlueprintType)
+struct FVehicleImportResult
+{
+    GENERATED_BODY()
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Import")
+    bool bAnalysisSucceeded = false;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Import")
+    bool bAssetsCreated = false;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Import")
+    int32 ImportedAssetCount = 0;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Import")
+    TArray<FString> ImportedAssetPaths;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Import")
+    TArray<FString> Warnings;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Import")
+    TArray<FString> Errors;
+};
+
 UCLASS()
 class VEHICLEENGINESIMULATOREDITOR_API UVehicleImportService : public UObject
 {
@@ -78,6 +102,9 @@ class VEHICLEENGINESIMULATOREDITOR_API UVehicleImportService : public UObject
 public:
     UFUNCTION(BlueprintCallable, Category="Vehicle Import")
     static FVehicleImportAnalysis AnalyzeSource(const FVehicleImportSettings& Settings);
+
+    UFUNCTION(BlueprintCallable, Category="Vehicle Import")
+    static FVehicleImportResult ImportSource(const FVehicleImportSettings& Settings);
 
     UFUNCTION(BlueprintCallable, Category="Vehicle Import")
     static bool RecordImport(UVehicleDataAsset* VehicleAsset, const FVehicleImportSettings& Settings, const FVehicleImportAnalysis& Analysis);

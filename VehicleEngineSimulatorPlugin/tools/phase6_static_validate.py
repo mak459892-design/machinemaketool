@@ -37,6 +37,12 @@ required = {
     "Source/VehicleEngineSimulatorEditor/Private/VehicleAssetGenerationTask.cpp": [
         "EAsyncExecution::ThreadPool", "ReadPipe", "TerminateProc", "timed out", "CompleteOnGameThread"
     ],
+    "Source/VehicleEngineSimulatorEditor/Public/VehicleImportService.h": [
+        "FVehicleImportResult", "ImportSource", "ImportedAssetCount", "bAssetsCreated"
+    ],
+    "Source/VehicleEngineSimulatorEditor/Private/VehicleImportService.cpp": [
+        "UAssetToolsSubsystem", "ImportAssets", "ImportedAssetPaths", "AssetTools subsystem is unavailable"
+    ],
 }
 for relative, needles in required.items():
     path = ROOT / relative
@@ -50,6 +56,8 @@ assert '"EditorWidgets"' in build
 assert '"InputCore"' in build
 toolkit = (ROOT / "Source/VehicleEngineSimulatorEditor/Private/VehicleAssetEditorToolkit.cpp").read_text(encoding="utf-8")
 assert "PreviewPlaceholder" not in toolkit
+assert "ToggleSelectedPartVisibility" in toolkit
+assert "OnSelectionChanged" in toolkit
 roadmap = (ROOT / "ROADMAP.md").read_text(encoding="utf-8")
 for needle in ("専用Asset Editor", "3Dビューポート", "Undo／Redo"):
     assert needle in roadmap

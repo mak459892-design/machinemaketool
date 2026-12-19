@@ -1,5 +1,7 @@
 #include "VehicleImportService.h"
 
+#include "AssetToolsSubsystem.h"
+#include "Editor.h"
 #include "Kn5Reader.h"
 #include "Misc/Paths.h"
 
@@ -93,6 +95,54 @@ FVehicleImportAnalysis UVehicleImportService::AnalyzeSource(const FVehicleImport
         Result.Warnings.Add(TEXT("Left/right mirroring is planned; no automatic duplicate parts are created during analysis."));
     }
     Result.bCanImport = Result.Errors.IsEmpty();
+    return Result;
+}
+
+FVehicleImportResult UVehicleImportService::ImportSource(const FVehicleImportSettings& Settings)
+{
+    FVehicleImportResult Result;
+    const FVehicleImportAnalysis Analysis = AnalyzeSource(Settings);
+    Result.bAnalysisSucceeded = Analysis.bCanImport;
+    Result.Warnings = Analysis.Warnings;
+    Result.Errors = Analysis.Errors;
+    if (!Analysis.bCanImport)
+    {
+        return Result;
+    }
+    if (Analysis.Format == TEXT("KN5"))
+    {
+        Result.Errors.Add(TEXT("KN5 requires the dedicated converter and Unreal import adapter; it is not passed to a generic AssetTools factory."));
+        return Result;
+    }
+    if (Settings.DestinationFolder.IsEmpty() || !Settings.DestinationFolder.StartsWith(TEXT("/Game/")))
+    {
+        Result.Errors.Add(TEXT("DestinationFolder must be a valid Unreal content path beginning with /Game/."));
+        return Result;
+    }
+
+    UAssetToolsSubsystem* AssetTools = GEditor ? GEditor->GetEditorSubsystem<UAssetToolsSubsystem>() : nullptr;
+    if (!AssetTools)
+    {
+        Result.Errors.Add(TEXT("Unreal AssetTools subsystem is unavailable."));
+        return Result;
+    }
+
+    TArray<FString> SourceFiles;
+    SourceFiles.Add(Analysis.NormalizedSourceFile);
+    const TArray<UObject*> ImportedObjects = AssetTools->ImportAssets(SourceFiles, Settings.DestinationFolder, nullptr, true);
+    for (UObject* ImportedObject : ImportedObjects)
+    {
+        if (ImportedObject)
+        {
+            Result.ImportedAssetPaths.Add(ImportedObject->GetPathName());
+        }
+    }
+    Result.ImportedAssetCount = Result.ImportedAssetPaths.Num();
+    Result.bAssetsCreated = Result.ImportedAssetCount > 0;
+    if (!Result.bAssetsCreated)
+    {
+        Result.Errors.Add(FString::Printf(TEXT("Unreal import produced no assets for %s."), *Analysis.NormalizedSourceFile));
+    }
     return Result;
 }
 

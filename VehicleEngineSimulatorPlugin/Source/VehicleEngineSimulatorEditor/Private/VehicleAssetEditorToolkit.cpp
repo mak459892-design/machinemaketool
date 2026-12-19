@@ -1,4 +1,5 @@
 #include "VehicleAssetEditorToolkit.h"
+#include "VehiclePartEditingService.h"
 #include "VehiclePreviewViewport.h"
 
 #include "Editor.h"
@@ -11,6 +12,8 @@
 #include "Widgets/Layout/SSeparator.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
+#include "Widgets/Input/SButton.h"
+#include "Widgets/Layout/SHorizontalBox.h"
 #include "Widgets/Views/STreeView.h"
 #include "Styling/AppStyle.h"
 
@@ -100,13 +103,33 @@ TSharedRef<SDockTab> FVehicleAssetEditorToolkit::SpawnValidationTab(const FSpawn
 TSharedRef<SDockTab> FVehicleAssetEditorToolkit::SpawnPartsTab(const FSpawnTabArgs& Args)
 {
     return SNew(SDockTab).Label(LOCTEXT("PartsLabel", "Parts"))
-        [SNew(SBorder).Padding(6.0f)[SNew(STreeView<TSharedPtr<FString>>)
-            .TreeItemsSource(&PartItems)
-            .OnGenerateRow_Lambda([](TSharedPtr<FString> Item, const TSharedRef<STableViewBase>& OwnerTable)
-            {
-                return SNew(STableRow<TSharedPtr<FString>>, OwnerTable)[SNew(STextBlock).Text(FText::FromString(Item.IsValid() ? *Item : FString(TEXT("<unnamed>"))))];
-            })
-            .OnGetChildren_Lambda([](TSharedPtr<FString>, TArray<TSharedPtr<FString>>& OutChildren) {})]];
+        [SNew(SBorder).Padding(6.0f)
+            [SNew(SVerticalBox)
+                + SVerticalBox::Slot().FillHeight(1.0f)
+                [SAssignNew(PartTree, STreeView<TSharedPtr<FName>>)
+                    .TreeItemsSource(&PartItems)
+                    .OnSelectionChanged(this, &FVehicleAssetEditorToolkit::HandlePartSelection)
+                    .OnGenerateRow_Lambda([this](TSharedPtr<FName> Item, const TSharedRef<STableViewBase>& OwnerTable)
+                    {
+                        FString Label = TEXT("<unnamed>");
+                        if (Item.IsValid() && EditingAsset)
+                        {
+                            for (const FVehiclePartData& Part : EditingAsset->Parts)
+                            {
+                                if (Part.PartId == *Item)
+                                {
+                                    Label = FString::Printf(TEXT("%s  [%s]  %.2f kg%s"), *Part.PartId.ToString(), *Part.Category.ToString(), Part.MassKg, Part.bVisible ? TEXT("") : TEXT("  [Hidden]"));
+                                    break;
+                                }
+                            }
+                        }
+                        return SNew(STableRow<TSharedPtr<FName>>, OwnerTable)[SNew(STextBlock).Text(FText::FromString(Label))];
+                    })
+                    .OnGetChildren_Lambda([](TSharedPtr<FName>, TArray<TSharedPtr<FName>>& OutChildren) {})]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)
+                [SNew(SButton)
+                    .Text(LOCTEXT("ToggleVisibility", "Toggle selected visibility"))
+                    .OnClicked(this, &FVehicleAssetEditorToolkit::ToggleSelectedPartVisibility)]]];
 }
 
 void FVehicleAssetEditorToolkit::BuildPartItems()
@@ -115,9 +138,43 @@ void FVehicleAssetEditorToolkit::BuildPartItems()
     if (!EditingAsset) return;
     for (const FVehiclePartData& Part : EditingAsset->Parts)
     {
-        const FString Label = FString::Printf(TEXT("%s  [%s]  %.2f kg"), *Part.PartId.ToString(), *Part.Category.ToString(), Part.MassKg);
-        PartItems.Add(MakeShared<FString>(Label));
+        PartItems.Add(MakeShared<FName>(Part.PartId));
     }
+}
+
+void FVehicleAssetEditorToolkit::HandlePartSelection(TSharedPtr<FName> Item, ESelectInfo::Type SelectInfo)
+{
+    SelectedPartId = Item.IsValid() ? *Item : NAME_None;
+    if (PreviewViewport.IsValid())
+    {
+        PreviewViewport->FocusVehicle();
+    }
+}
+
+FReply FVehicleAssetEditorToolkit::ToggleSelectedPartVisibility()
+{
+    if (!EditingAsset || SelectedPartId == NAME_None)
+    {
+        return FReply::Handled();
+    }
+
+    bool bCurrentVisibility = true;
+    for (const FVehiclePartData& Part : EditingAsset->Parts)
+    {
+        if (Part.PartId == SelectedPartId)
+        {
+            bCurrentVisibility = Part.bVisible;
+            break;
+        }
+    }
+    FString Error;
+    if (UVehiclePartEditingService::SetVisibility(EditingAsset, SelectedPartId, !bCurrentVisibility, Error))
+    {
+        BuildPartItems();
+        if (PartTree.IsValid()) PartTree->RequestTreeRefresh();
+        if (PreviewViewport.IsValid()) PreviewViewport->RefreshPreview();
+    }
+    return FReply::Handled();
 }
 
 #undef LOCTEXT_NAMESPACE
