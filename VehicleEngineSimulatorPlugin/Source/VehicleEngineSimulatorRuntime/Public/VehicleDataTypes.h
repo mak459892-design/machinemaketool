@@ -5,6 +5,7 @@
 #include "VehiclePhase3Data.h"
 #include "VehiclePhase4Data.h"
 #include "VehiclePhase5Data.h"
+#include "EngineSimulatorScriptAnalyzer.h"
 #include "VehicleDataTypes.generated.h"
 
 USTRUCT(BlueprintType)
@@ -178,6 +179,15 @@ public:
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Engine Simulator")
     FString EngineSimulatorRuntimeRoot;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Engine Simulator Analysis", meta=(MultiLine=true))
+    FString EngineSimulatorSourceScript;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Simulator Analysis")
+    FEngineSimulatorScriptAnalysis EngineSimulatorAnalysis;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Simulator Analysis")
+    FString EngineSimulatorAnalysisUtc;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Simulator")
     FString EngineSimulatorLastExportPath;

@@ -22,6 +22,14 @@ bool FVehicleExportService::ExportJson(const UVehicleDataAsset& Asset, const FVe
     Root->SetStringField(TEXT("engine_simulator_script"), Asset.EngineSimulatorScriptFile);
     Root->SetStringField(TEXT("engine_simulator_node"), Asset.EngineSimulatorEngineNode);
     Root->SetStringField(TEXT("engine_simulator_runtime_root"), Asset.EngineSimulatorRuntimeRoot);
+    Root->SetStringField(TEXT("engine_simulator_source_script"), Asset.EngineSimulatorSourceScript);
+    Root->SetStringField(TEXT("engine_simulator_analysis_utc"), Asset.EngineSimulatorAnalysisUtc);
+    Root->SetStringField(TEXT("engine_simulator_analysis_hash"), Asset.EngineSimulatorAnalysis.SourceHash);
+    Root->SetBoolField(TEXT("engine_simulator_analysis_syntax_valid"), Asset.EngineSimulatorAnalysis.bSyntaxValid);
+    TArray<TSharedPtr<FJsonValue>> UnsupportedParameters;
+    for (const FString& Unsupported : Asset.EngineSimulatorAnalysis.UnsupportedParameters)
+        UnsupportedParameters.Add(MakeShared<FJsonValueString>(Unsupported));
+    Root->SetArrayField(TEXT("engine_simulator_analysis_unsupported_parameters"), UnsupportedParameters);
     Root->SetStringField(TEXT("engine_simulator_last_export_path"), Asset.EngineSimulatorLastExportPath);
     Root->SetStringField(TEXT("engine_simulator_last_export_utc"), Asset.EngineSimulatorLastExportUtc);
     Root->SetStringField(TEXT("engine_simulator_sync_state"), Asset.EngineSimulatorSyncState);

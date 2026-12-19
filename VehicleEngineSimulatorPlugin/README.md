@@ -120,3 +120,7 @@ UE5.9本体がないため、C++コンパイル、UHT、実3Dビューポート�
 Engine Simulatorのプロセス起動だけではスクリプト読み込み・エンジンモデル生成・計算成功とは判定しません。提供されたWindows RuntimeにはMachine Make ToolへDyno結果や生成音声を返す標準IPC／エクスポート契約が確認できないため、ステータスには「Process running; script load/calculation not externally confirmed」と表示します。RPM・Torque・Powerの実計算結果取得、WAV等の音声取り込み、KsRacing独自音響Runtimeへの変換は未実装であり、既存の保存済み出力曲線やEngine Simulator参照を実測結果として扱いません。
 
 上流Engine Simulatorの正式MITライセンス全文は`ThirdParty/EngineSimulatorRuntime/LICENSE`へ収録し、配布時の通知をリポジトリ直下の`ThirdPartyNotices.md`へ記載しました。Runtime内のJosefin Sans（SIL OFL）とRoboto（Apache）の既存ライセンス文書は保持しています。一方、提供ビルドに含まれるSDL2、FFmpeg、codec、画像・暗号DLL等の正確なバージョンとライセンス本文はZIPだけでは確定できないため、`ThirdPartyNotices.md`で要確認として明示しています。依存ライセンスを推測して配布完了とは扱っていません。
+
+追加修正として、`UEngineSimulatorScriptAnalyzer`をRuntimeへ追加しました。`.mr`本文を元のまま保持し、node宣言、node内のparameter、値の生文字列、単位名、行番号、ソースCRCを抽出します。文字列を考慮したコメント除去、波括弧・丸括弧・角括弧の対応、未終了文字列、node不在を検証し、構文エラーがある場合はEngine Simulator用書き出しを拒否します。解析結果と元スクリプトは`UVehicleDataAsset`へ保存され、JSON出力にも解析ハッシュ、構文検証結果、未対応パラメータ一覧を含めます。
+
+この解析器はEngine Simulatorのコンパイラそのものではなく、提供Runtimeの完全な文法・型検証を代替しません。したがって、解析成功はEngine Simulator本体でのコンパイル成功や計算成功を意味しません。また、解析結果から存在しないnodeやparameterを生成する変換は行っていません。

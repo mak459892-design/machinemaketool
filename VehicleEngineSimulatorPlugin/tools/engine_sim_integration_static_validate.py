@@ -4,6 +4,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 data = (ROOT / "Source/VehicleEngineSimulatorRuntime/Public/VehicleDataTypes.h").read_text(encoding="utf-8")
+analyzer_h = (ROOT / "Source/VehicleEngineSimulatorRuntime/Public/EngineSimulatorScriptAnalyzer.h").read_text(encoding="utf-8")
+analyzer_cpp = (ROOT / "Source/VehicleEngineSimulatorRuntime/Private/EngineSimulatorScriptAnalyzer.cpp").read_text(encoding="utf-8")
 export = (ROOT / "Source/VehicleEngineSimulatorRuntime/Private/VehicleExportService.cpp").read_text(encoding="utf-8")
 header = (ROOT / "Source/VehicleEngineSimulatorEditor/Public/EngineSimulatorIntegrationService.h").read_text(encoding="utf-8")
 source = (ROOT / "Source/VehicleEngineSimulatorEditor/Private/EngineSimulatorIntegrationService.cpp").read_text(encoding="utf-8")
@@ -12,11 +14,15 @@ build = (ROOT / "Source/VehicleEngineSimulatorEditor/VehicleEngineSimulatorEdito
 
 for needle in ("FEngineSimulatorAuthoringData", "EngineSimulatorRuntimeRoot", "EngineSimulatorLastExportPath", "EngineSimulatorSyncState"):
     assert needle in data, needle
-for needle in ("engine_simulator_settings", "compression_ratio", "engine_simulator_sync_state"):
+for needle in ("EngineSimulatorSourceScript", "EngineSimulatorAnalysis", "EngineSimulatorAnalysisUtc"):
+    assert needle in data, needle
+for needle in ("AnalyzeScriptText", "HasParameter", "bSyntaxValid", "UnsupportedParameters", "Unbalanced braces"):
+    assert needle in analyzer_h or needle in analyzer_cpp, needle
+for needle in ("engine_simulator_settings", "compression_ratio", "engine_simulator_sync_state", "engine_simulator_analysis_hash", "engine_simulator_analysis_unsupported_parameters"):
     assert needle in export, needle
 for needle in ("ExportForReview", "SaveReviewCopy", "OpenInEngineSimulator", "GetRuntimeStatus", "ReloadLatestReview", "TerminateEngineSimulator"):
     assert needle in header and needle in source, needle
-for needle in ("main.mr", "CopyDirectoryTree", "CreateProc", "TerminateProc", "UnsupportedParameters", "compression_ratio", "GReviewDirectory", "ProcessState"):
+for needle in ("main.mr", "CopyDirectoryTree", "CreateProc", "TerminateProc", "UnsupportedParameters", "compression_ratio", "GReviewDirectory", "ProcessState", "AnalyzeScriptText", "syntax validation failed"):
     assert needle in source, needle
 for needle in ("Engine Simulatorで開く", "現在の設定を書き出す", "最新設定で再読み込み", "確認用ファイルを保存", "Engine Simulatorの終了"):
     assert needle in toolkit, needle

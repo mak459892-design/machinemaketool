@@ -105,6 +105,21 @@ FEngineSimulatorExportResult UEngineSimulatorIntegrationService::ExportForReview
         return Result;
     }
 
+    const FEngineSimulatorScriptAnalysis Analysis = UEngineSimulatorScriptAnalyzer::AnalyzeScriptText(Source);
+    VehicleAsset->Modify();
+    VehicleAsset->EngineSimulatorSourceScript = Source;
+    VehicleAsset->EngineSimulatorAnalysis = Analysis;
+    VehicleAsset->EngineSimulatorAnalysisUtc = FDateTime::UtcNow().ToIso8601();
+    if (!Analysis.bSyntaxValid)
+    {
+        Result.Errors.Append(Analysis.Errors);
+        Result.Errors.Add(TEXT("Engine Simulator source syntax validation failed; export was refused."));
+        VehicleAsset->MarkPackageDirty();
+        return Result;
+    }
+    Result.UnsupportedParameters.Append(Analysis.UnsupportedParameters);
+    Result.Warnings.Append(Analysis.Warnings);
+
     const FEngineSimulatorAuthoringData& Settings = VehicleAsset->EngineSimulatorSettings;
     if (ReplaceLabelValue(Source, TEXT("bore"), FString::SanitizeFloat(Settings.BoreMillimeters), TEXT("mm")))
         Result.SupportedParameters.Add(TEXT("bore"));
