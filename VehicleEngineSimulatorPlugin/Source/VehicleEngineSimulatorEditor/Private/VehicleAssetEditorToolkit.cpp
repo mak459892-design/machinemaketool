@@ -4,6 +4,7 @@
 #include "VehiclePreviewViewport.h"
 
 #include "Editor.h"
+#include "Misc/Paths.h"
 #include "PropertyEditorModule.h"
 #include "Modules/ModuleManager.h"
 #include "Widgets/Docking/SDockTab.h"
@@ -119,7 +120,7 @@ TSharedRef<SDockTab> FVehicleAssetEditorToolkit::SpawnMainTab(const FSpawnTabArg
                     + SHorizontalBox::Slot().FillWidth(1.0f).Padding(2, 0, 2, 0)
                     [SNew(SButton).Text(LOCTEXT("SaveEngineReview", "確認用ファイルを保存")).OnClicked_Lambda([this]()
                     {
-                        const FEngineSimulatorExportResult Result = UEngineSimulatorIntegrationService::ExportForReview(EditingAsset, FString(), true);
+                        const FEngineSimulatorExportResult Result = UEngineSimulatorIntegrationService::SaveReviewCopy(EditingAsset, FPaths::ProjectSavedDir());
                         if (!Result.bSucceeded) UE_LOG(LogTemp, Error, TEXT("Engine Simulator review save failed: %s"), *FString::Join(Result.Errors, TEXT("; ")));
                         return FReply::Handled();
                     })]

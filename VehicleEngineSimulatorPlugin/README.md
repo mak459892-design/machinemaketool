@@ -114,3 +114,9 @@ UE5.9本体がないため、C++コンパイル、UHT、実3Dビューポート�
 添付本体のスクリプト構造が明示的に持つ置換可能な`bore`、`stroke`、`redline`ラベルだけを検証付きで置換します。圧縮比、シリンダー数、クランク、コンロッド、ピストン、カム、バルブ、吸排気、点火、過給機は、元スクリプトの構造を推測して値を捏造しないため、未対応または警告として返します。特に圧縮比はEngine Simulatorの既存ソース例では`compression_height`等の構造依存値であり、単純な`compression_ratio`置換は行いません。
 
 `tools/engine_sim_integration_static_validate.py`は、同梱Engine Simulatorの`main.mr`起動契約、Runtime自動検出、確認用Runtime分離、非対応項目の明示、プロセス起動・終了API、UIボタン接続を検証します。ただし、このSandboxはLinuxであり、同梱実行ファイルはWindows向け`bin/engine-sim-app.exe`です。そのため、UE5.9 Windows Editor上での実プロセス起動、生成`.mr`の本体コンパイル、音声・計算結果の実機確認は未検証です。
+
+書き出し時に確定したレビュー保存先とRuntimeルートはEditorサービスが保持し、`ReloadLatestReview()`で文字列から階層を再構築しません。これにより`Runtime/Runtime`等の二重追加を防ぎます。「現在の設定を書き出す」と「確認用ファイルを保存」は別API（`ExportForReview()`／`SaveReviewCopy()`）に分離し、後者は指定された保存先へ正式Assetを変更せずにコピーします。現在のUIの保存先は安全な既定値であるProject Saved directoryへ接続しており、任意のOSフォルダ選択ダイアログは未実装です。
+
+Engine Simulatorのプロセス起動だけではスクリプト読み込み・エンジンモデル生成・計算成功とは判定しません。提供されたWindows RuntimeにはMachine Make ToolへDyno結果や生成音声を返す標準IPC／エクスポート契約が確認できないため、ステータスには「Process running; script load/calculation not externally confirmed」と表示します。RPM・Torque・Powerの実計算結果取得、WAV等の音声取り込み、KsRacing独自音響Runtimeへの変換は未実装であり、既存の保存済み出力曲線やEngine Simulator参照を実測結果として扱いません。
+
+上流Engine Simulatorの正式MITライセンス全文は`ThirdParty/EngineSimulatorRuntime/LICENSE`へ収録し、配布時の通知をリポジトリ直下の`ThirdPartyNotices.md`へ記載しました。Runtime内のJosefin Sans（SIL OFL）とRoboto（Apache）の既存ライセンス文書は保持しています。一方、提供ビルドに含まれるSDL2、FFmpeg、codec、画像・暗号DLL等の正確なバージョンとライセンス本文はZIPだけでは確定できないため、`ThirdPartyNotices.md`で要確認として明示しています。依存ライセンスを推測して配布完了とは扱っていません。

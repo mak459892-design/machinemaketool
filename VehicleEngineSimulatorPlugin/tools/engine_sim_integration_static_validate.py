@@ -14,9 +14,9 @@ for needle in ("FEngineSimulatorAuthoringData", "EngineSimulatorRuntimeRoot", "E
     assert needle in data, needle
 for needle in ("engine_simulator_settings", "compression_ratio", "engine_simulator_sync_state"):
     assert needle in export, needle
-for needle in ("ExportForReview", "OpenInEngineSimulator", "GetRuntimeStatus", "ReloadLatestReview", "TerminateEngineSimulator"):
+for needle in ("ExportForReview", "SaveReviewCopy", "OpenInEngineSimulator", "GetRuntimeStatus", "ReloadLatestReview", "TerminateEngineSimulator"):
     assert needle in header and needle in source, needle
-for needle in ("main.mr", "CopyDirectoryTree", "CreateProc", "TerminateProc", "UnsupportedParameters", "compression_ratio"):
+for needle in ("main.mr", "CopyDirectoryTree", "CreateProc", "TerminateProc", "UnsupportedParameters", "compression_ratio", "GReviewDirectory", "ProcessState"):
     assert needle in source, needle
 for needle in ("Engine Simulatorで開く", "現在の設定を書き出す", "最新設定で再読み込み", "確認用ファイルを保存", "Engine Simulatorの終了"):
     assert needle in toolkit, needle
@@ -25,4 +25,10 @@ assert "GetBundledRuntimeRoot" in source
 assert "Projects" in build
 assert (ROOT / "ThirdParty/EngineSimulatorRuntime/bin/engine-sim-app.exe").is_file()
 assert (ROOT / "ThirdParty/EngineSimulatorRuntime/assets/main.mr").is_file()
+license_text = (ROOT / "ThirdParty/EngineSimulatorRuntime/LICENSE").read_text(encoding="utf-8")
+assert "Copyright 2022 AngeTheGreat (Ange Yaghi)" in license_text
+assert "Permission is hereby granted" in license_text
+assert "THE SOFTWARE IS PROVIDED \"AS IS\"" in license_text
+assert (ROOT.parent / "ThirdPartyNotices.md").is_file()
+assert "Engine Simulator" in (ROOT.parent / "ThirdPartyNotices.md").read_text(encoding="utf-8")
 print("ENGINE SIMULATOR INTEGRATION STATIC VALIDATION PASSED")

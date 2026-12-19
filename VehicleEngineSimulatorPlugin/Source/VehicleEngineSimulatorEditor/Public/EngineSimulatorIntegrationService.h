@@ -40,7 +40,13 @@ struct FEngineSimulatorRuntimeStatus
     bool bRunning = false;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Simulator")
+    bool bRuntimeDetected = false;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Simulator")
     FString RuntimeRoot;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Simulator")
+    FString ReviewRuntimeRoot;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Simulator")
     FString LoadedMainFile;
@@ -50,6 +56,12 @@ struct FEngineSimulatorRuntimeStatus
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Simulator")
     FString SyncState;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Simulator")
+    FString ProcessState;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Simulator")
+    FString LastError;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Simulator")
     TArray<FString> Warnings;
@@ -63,6 +75,9 @@ class VEHICLEENGINESIMULATOREDITOR_API UEngineSimulatorIntegrationService : publ
 public:
     UFUNCTION(BlueprintCallable, Category="Engine Simulator")
     static FEngineSimulatorExportResult ExportForReview(UVehicleDataAsset* VehicleAsset, const FString& ReviewDirectory, bool bSaveAsReviewFile);
+
+    UFUNCTION(BlueprintCallable, Category="Engine Simulator")
+    static FEngineSimulatorExportResult SaveReviewCopy(UVehicleDataAsset* VehicleAsset, const FString& DestinationDirectory);
 
     UFUNCTION(BlueprintCallable, Category="Engine Simulator")
     static FEngineSimulatorExportResult OpenInEngineSimulator(UVehicleDataAsset* VehicleAsset, const FString& ReviewDirectory);

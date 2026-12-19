@@ -11,7 +11,9 @@ namespace
 {
     FProcHandle GEngineSimulatorProcess;
     FString GStageRoot;
+    FString GReviewDirectory;
     FString GLoadedScript;
+    FString GLastError;
 
     FString GetBundledRuntimeRoot()
     {
@@ -136,7 +138,8 @@ FEngineSimulatorExportResult UEngineSimulatorIntegrationService::ExportForReview
     if (VehicleAsset->EngineSimulatorEngineNode.IsEmpty())
         Result.Warnings.Add(TEXT("EngineSimulatorEngineNode is empty; the generated main script will use the source script's public main node."));
 
-    const FString Root = FPaths::Combine(ReviewDirectory.IsEmpty() ? FPaths::ProjectSavedDir() : ReviewDirectory, TEXT("EngineSimulatorReview"), SafeAssetName(*VehicleAsset));
+    GReviewDirectory = ReviewDirectory.IsEmpty() ? FPaths::ProjectSavedDir() : ReviewDirectory;
+    const FString Root = FPaths::Combine(GReviewDirectory, TEXT("EngineSimulatorReview"), SafeAssetName(*VehicleAsset));
     const FString StageRoot = FPaths::Combine(Root, TEXT("Runtime"));
     if (!IFileManager::Get().CopyDirectoryTree(*StageRoot, *RuntimeRoot, true))
     {
@@ -178,12 +181,25 @@ FEngineSimulatorExportResult UEngineSimulatorIntegrationService::ExportForReview
     Result.GeneratedScriptFile = GeneratedScript;
     Result.GeneratedMainFile = GeneratedMain;
     Result.bSucceeded = true;
+    GStageRoot = StageRoot;
+    GLastError.Reset();
     VehicleAsset->Modify();
     VehicleAsset->EngineSimulatorLastExportPath = GeneratedScript;
     VehicleAsset->EngineSimulatorLastExportUtc = FDateTime::UtcNow().ToIso8601();
     VehicleAsset->EngineSimulatorSyncState = bSaveAsReviewFile ? TEXT("Review file generated; formal asset unchanged") : TEXT("Generated");
     VehicleAsset->MarkPackageDirty();
     return Result;
+}
+
+FEngineSimulatorExportResult UEngineSimulatorIntegrationService::SaveReviewCopy(UVehicleDataAsset* VehicleAsset, const FString& DestinationDirectory)
+{
+    if (DestinationDirectory.IsEmpty())
+    {
+        FEngineSimulatorExportResult Result;
+        Result.Errors.Add(TEXT("A destination directory is required to save a review copy."));
+        return Result;
+    }
+    return ExportForReview(VehicleAsset, DestinationDirectory, true);
 }
 
 FEngineSimulatorExportResult UEngineSimulatorIntegrationService::OpenInEngineSimulator(UVehicleDataAsset* VehicleAsset, const FString& ReviewDirectory)
@@ -201,16 +217,22 @@ FEngineSimulatorExportResult UEngineSimulatorIntegrationService::OpenInEngineSim
         return Result;
     }
     if (GEngineSimulatorProcess.IsValid() && FPlatformProcess::IsProcRunning(GEngineSimulatorProcess))
+    {
         FPlatformProcess::TerminateProc(GEngineSimulatorProcess, true);
+        FPlatformProcess::CloseProc(GEngineSimulatorProcess);
+        GEngineSimulatorProcess = FProcHandle();
+    }
     GEngineSimulatorProcess = FPlatformProcess::CreateProc(*Executable, TEXT(""), true, false, false, nullptr, 0, *FPaths::GetPath(Executable), nullptr);
     if (!GEngineSimulatorProcess.IsValid())
     {
         Result.bSucceeded = false;
+        GLastError = TEXT("Failed to start the staged Engine Simulator process.");
         Result.Errors.Add(TEXT("Failed to start the staged Engine Simulator process."));
         return Result;
     }
     GStageRoot = StageRoot;
     GLoadedScript = Result.GeneratedScriptFile;
+    GLastError.Reset();
     return Result;
 }
 
@@ -218,10 +240,18 @@ FEngineSimulatorRuntimeStatus UEngineSimulatorIntegrationService::GetRuntimeStat
 {
     FEngineSimulatorRuntimeStatus Status;
     Status.bRunning = GEngineSimulatorProcess.IsValid() && FPlatformProcess::IsProcRunning(GEngineSimulatorProcess);
-    Status.RuntimeRoot = GStageRoot;
+    Status.bRuntimeDetected = VehicleAsset && !VehicleAsset->EngineSimulatorRuntimeRoot.IsEmpty()
+        ? IsRuntimeLayoutValid(VehicleAsset->EngineSimulatorRuntimeRoot)
+        : IsRuntimeLayoutValid(GetBundledRuntimeRoot());
+    Status.RuntimeRoot = VehicleAsset && !VehicleAsset->EngineSimulatorRuntimeRoot.IsEmpty()
+        ? VehicleAsset->EngineSimulatorRuntimeRoot
+        : GetBundledRuntimeRoot();
+    Status.ReviewRuntimeRoot = GStageRoot;
     Status.LoadedMainFile = Status.bRunning ? FPaths::Combine(GStageRoot, TEXT("assets"), TEXT("main.mr")) : FString();
     Status.LoadedEngineScript = Status.bRunning ? GLoadedScript : FString();
     Status.SyncState = VehicleAsset ? VehicleAsset->EngineSimulatorSyncState : TEXT("No vehicle asset");
+    Status.ProcessState = Status.bRunning ? TEXT("Process running; script load/calculation not externally confirmed") : TEXT("Stopped");
+    Status.LastError = GLastError;
     if (!Status.bRunning && !GStageRoot.IsEmpty()) Status.Warnings.Add(TEXT("Engine Simulator is not running."));
     return Status;
 }
@@ -230,7 +260,7 @@ bool UEngineSimulatorIntegrationService::ReloadLatestReview(UVehicleDataAsset* V
 {
     OutError.Reset();
     if (!VehicleAsset) { OutError = TEXT("VehicleDataAsset is null."); return false; }
-    const FString ReviewDirectory = GStageRoot.IsEmpty() ? FString() : FPaths::GetPath(FPaths::GetPath(GStageRoot));
+    const FString ReviewDirectory = GReviewDirectory;
     const FEngineSimulatorExportResult Result = OpenInEngineSimulator(VehicleAsset, ReviewDirectory);
     if (!Result.bSucceeded)
     {
@@ -249,7 +279,10 @@ bool UEngineSimulatorIntegrationService::TerminateEngineSimulator(FString& OutEr
         return false;
     }
     FPlatformProcess::TerminateProc(GEngineSimulatorProcess, true);
+    FPlatformProcess::CloseProc(GEngineSimulatorProcess);
     GEngineSimulatorProcess = FProcHandle();
     GLoadedScript.Reset();
+    GStageRoot.Reset();
+    GReviewDirectory.Reset();
     return true;
 }
