@@ -1,10 +1,12 @@
 
-## 20. Phase 9：テレメトリー、解析、比較、チューニング基盤
+## 21. Phase 10：マテリアル、リバリー、サウンド、アニメーション基盤
 
-Phase 9では、`UVehicleTelemetryService`と`UVehicleTelemetryRecorderComponent`を追加しました。`FTelemetryRecording`の妥当性を検証し、時系列の並び、負の時刻、空記録、Preview／Dummyデータの扱いを明示します。実走行データと簡易・仮データを区別したまま、検証済みの記録だけを`UVehicleDataAsset::TelemetryRecordings`へ保存できます。
+Phase 10では、`UVehiclePresentationService`を追加し、VehicleDataAssetに保存された表示・音響・アニメーション設定をRuntimeで評価できるようにしました。マテリアルスロットのMetallic、Roughnessを0〜1へ正規化し、名前なしスロットや不正な値を警告・エラーとして扱います。編集後はAssetをDirtyにして保存対象へ反映します。
 
-記録は`StartRecording()`、`CaptureSample()`、`StopRecording()`で保存でき、`BeginPlayback()`では任意の時刻を線形補間して再生します。速度、RPM、スロットル、ブレーキ、速度ベクトル、車体回転を補間し、ギアは隣接サンプルの近い側を選択します。`CompareRecordings()`は共通時間範囲を一定間隔でサンプリングし、速度、RPM、スロットル、ブレーキの差分を`FTelemetryComparisonPoint`として返します。
+リバリーはレイヤー数、左右ミラー対象数、テクスチャ未設定レイヤーを`FVehicleLiveryPlan`へ集計します。実テクスチャ合成やUVペイントはEditor側の描画工程へ分離し、解析段階でテクスチャを勝手に生成しません。`FAnimationTrackData`はキーフレーム数と時刻順を検証し、`SampleAnimationTrack()`で時刻に応じたTransform補間を行います。キーが不正な場合は利用可能な範囲だけを評価します。
 
-`EvaluateTuningVariant()`は、保存済みEngine Simulator出力曲線のピーク出力にエンジン出力倍率を適用し、ベースラインとの差分を評価します。ファイナルドライブ、サスペンション、タイヤの倍率は設定値として保持しますが、実測結果を偽装せず、実物理バックエンドが必要であることを仮定として出力します。これにより、解析画面は推定値・実物理値・記録値を区別して表示できます。
+サウンドは`FSoundChannelData`をRPM、スロットル、負荷へ連動させ、実行時の音量・ピッチ・有効ソースを`FVehicleSoundRuntimeValue`へ返します。Engine Simulator音源を指定したチャンネルは、既存Engine Simulatorを参照する設定を優先し、別の生成音源へ置き換えません。Engine Simulatorの利用フラグやスクリプトが未設定の場合は警告対象です。
 
-静的確認は`tools/phase9_static_validate.py`で実行できます。グラフ描画、複数記録のEditor重ね合わせ、Chaos実走行データからの自動Capture、実物理によるチューニング効果の測定は、UE5.9 EditorとPhase 8の物理Adapter接続後に追加します。
+ダッシュボードはテレメトリーチャンネル値をゲージ、針、テキスト、警告灯などの要素へ結び付け、警告灯は値が0.5を超えたときに警告状態として返します。実マテリアル生成、3Dビューポートへのリバリー適用、タイムラインUI、音声Assetの実再生、UMG／Slateダッシュボード表示は、UE5.9 Editor接続工程で追加します。
+
+静的確認は`tools/phase10_static_validate.py`で実行できます。
