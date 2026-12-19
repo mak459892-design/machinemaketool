@@ -5,12 +5,19 @@
 #include "Misc/DateTime.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Interfaces/IPluginManager.h"
 
 namespace
 {
     FProcHandle GEngineSimulatorProcess;
     FString GStageRoot;
     FString GLoadedScript;
+
+    FString GetBundledRuntimeRoot()
+    {
+        const TSharedPtr<IPlugin> Plugin = IPluginManager::Get().FindPlugin(TEXT("VehicleEngineSimulator"));
+        return Plugin.IsValid() ? FPaths::Combine(Plugin->GetBaseDir(), TEXT("ThirdParty"), TEXT("EngineSimulatorRuntime")) : FString();
+    }
 
     bool ReplaceLabelValue(FString& Source, const FString& Label, const FString& Value, const FString& Unit)
     {
@@ -60,17 +67,24 @@ FEngineSimulatorExportResult UEngineSimulatorIntegrationService::ExportForReview
         Result.Errors.Add(TEXT("VehicleDataAsset is null."));
         return Result;
     }
-    if (VehicleAsset->EngineSimulatorRuntimeRoot.IsEmpty())
+    FString RuntimeRoot = VehicleAsset->EngineSimulatorRuntimeRoot;
+    if (RuntimeRoot.IsEmpty())
     {
-        Result.Errors.Add(TEXT("EngineSimulatorRuntimeRoot is not configured. The provided Engine Simulator runtime folder must be selected."));
+        RuntimeRoot = GetBundledRuntimeRoot();
+        if (!RuntimeRoot.IsEmpty())
+            Result.Warnings.Add(TEXT("Using the Engine Simulator runtime bundled with the plugin."));
+    }
+    if (RuntimeRoot.IsEmpty())
+    {
+        Result.Errors.Add(TEXT("EngineSimulatorRuntimeRoot is not configured and the bundled Engine Simulator runtime was not found."));
         return Result;
     }
-    if (!FPaths::DirectoryExists(VehicleAsset->EngineSimulatorRuntimeRoot))
+    if (!FPaths::DirectoryExists(RuntimeRoot))
     {
         Result.Errors.Add(TEXT("Configured Engine Simulator runtime folder does not exist."));
         return Result;
     }
-    const FString SourceFile = ResolveSourceScript(*VehicleAsset, VehicleAsset->EngineSimulatorRuntimeRoot);
+    const FString SourceFile = ResolveSourceScript(*VehicleAsset, RuntimeRoot);
     if (SourceFile.IsEmpty())
     {
         Result.Errors.Add(TEXT("EngineSimulatorScriptFile does not resolve to an existing .mr script."));
@@ -124,7 +138,7 @@ FEngineSimulatorExportResult UEngineSimulatorIntegrationService::ExportForReview
 
     const FString Root = FPaths::Combine(ReviewDirectory.IsEmpty() ? FPaths::ProjectSavedDir() : ReviewDirectory, TEXT("EngineSimulatorReview"), SafeAssetName(*VehicleAsset));
     const FString StageRoot = FPaths::Combine(Root, TEXT("Runtime"));
-    if (!IFileManager::Get().CopyDirectoryTree(*StageRoot, *VehicleAsset->EngineSimulatorRuntimeRoot, true))
+    if (!IFileManager::Get().CopyDirectoryTree(*StageRoot, *RuntimeRoot, true))
     {
         Result.Errors.Add(TEXT("Failed to create the isolated Engine Simulator review runtime."));
         return Result;

@@ -45,6 +45,8 @@ required = [
     "Source/VehicleEngineSimulatorEditor/Private/VehicleAssetGenerationService.cpp",
     "Source/VehicleEngineSimulatorEditor/Public/EngineSimulatorIntegrationService.h",
     "Source/VehicleEngineSimulatorEditor/Private/EngineSimulatorIntegrationService.cpp",
+    "ThirdParty/EngineSimulatorRuntime/bin/engine-sim-app.exe",
+    "ThirdParty/EngineSimulatorRuntime/assets/main.mr",
     "Resources/engine_sim_vehicle_template.mr",
 ]
 for relative in required:

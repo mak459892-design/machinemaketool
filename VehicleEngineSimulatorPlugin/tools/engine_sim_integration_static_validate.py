@@ -8,6 +8,7 @@ export = (ROOT / "Source/VehicleEngineSimulatorRuntime/Private/VehicleExportServ
 header = (ROOT / "Source/VehicleEngineSimulatorEditor/Public/EngineSimulatorIntegrationService.h").read_text(encoding="utf-8")
 source = (ROOT / "Source/VehicleEngineSimulatorEditor/Private/EngineSimulatorIntegrationService.cpp").read_text(encoding="utf-8")
 toolkit = (ROOT / "Source/VehicleEngineSimulatorEditor/Private/VehicleAssetEditorToolkit.cpp").read_text(encoding="utf-8")
+build = (ROOT / "Source/VehicleEngineSimulatorEditor/VehicleEngineSimulatorEditor.Build.cs").read_text(encoding="utf-8")
 
 for needle in ("FEngineSimulatorAuthoringData", "EngineSimulatorRuntimeRoot", "EngineSimulatorLastExportPath", "EngineSimulatorSyncState"):
     assert needle in data, needle
@@ -20,4 +21,8 @@ for needle in ("main.mr", "CopyDirectoryTree", "CreateProc", "TerminateProc", "U
 for needle in ("Engine Simulatorで開く", "現在の設定を書き出す", "最新設定で再読み込み", "確認用ファイルを保存", "Engine Simulatorの終了"):
     assert needle in toolkit, needle
 assert "formal asset unchanged" in source
+assert "GetBundledRuntimeRoot" in source
+assert "Projects" in build
+assert (ROOT / "ThirdParty/EngineSimulatorRuntime/bin/engine-sim-app.exe").is_file()
+assert (ROOT / "ThirdParty/EngineSimulatorRuntime/assets/main.mr").is_file()
 print("ENGINE SIMULATOR INTEGRATION STATIC VALIDATION PASSED")
