@@ -1,10 +1,10 @@
 
-## 19. Phase 8：物理バックエンドと走行テスト基盤
+## 20. Phase 9：テレメトリー、解析、比較、チューニング基盤
 
-Phase 8では、`UVehiclePhysicsAdapterComponent`を追加し、同じ`UVehicleDataAsset`を物理バックエンドへ渡すための共通境界を作成しました。`IVehiclePhysicsBackendAdapter`はバックエンド名、利用可能性、状態送信を抽象化し、Chaos Vehiclesなどの実物理実装を後から接続できる契約にしています。現在のRuntime実装は、外部物理エンジンを装って結果を生成せず、明示的に`Estimate`状態として基礎式による推定を行います。
+Phase 9では、`UVehicleTelemetryService`と`UVehicleTelemetryRecorderComponent`を追加しました。`FTelemetryRecording`の妥当性を検証し、時系列の並び、負の時刻、空記録、Preview／Dummyデータの扱いを明示します。実走行データと簡易・仮データを区別したまま、検証済みの記録だけを`UVehicleDataAsset::TelemetryRecordings`へ保存できます。
 
-推定ステップでは、Engine Simulatorの出力曲線からRPMごとのトルクを取得し、変速比、ファイナルドライブ、駆動効率、ホイール半径から駆動力を計算します。空気抵抗、転がり抵抗、ブレーキ抵抗を加味し、速度、加速度、RPM、ギア、接地状態を`FVehiclePhysicsState`へ保存します。入力はスロットル、ブレーキ、ステアリング、ギアを持つ`FVehicleControlInput`として共通化しています。
+記録は`StartRecording()`、`CaptureSample()`、`StopRecording()`で保存でき、`BeginPlayback()`では任意の時刻を線形補間して再生します。速度、RPM、スロットル、ブレーキ、速度ベクトル、車体回転を補間し、ギアは隣接サンプルの近い側を選択します。`CompareRecordings()`は共通時間範囲を一定間隔でサンプリングし、速度、RPM、スロットル、ブレーキの差分を`FTelemetryComparisonPoint`として返します。
 
-燃料は既存の`UVehicleMassFuelComponent`へ接続します。推定ステップごとにスロットルに応じて燃料を消費し、燃料質量、車両総重量、タンク位置を使って重心を再計算します。その結果、走行中に燃料が減ると総重量と重心が更新され、物理Adapterの状態にも反映されます。Preview、Estimate、Simulation、Recordedを列挙値で区別できるため、推定値を実物理結果として扱わない構造です。
+`EvaluateTuningVariant()`は、保存済みEngine Simulator出力曲線のピーク出力にエンジン出力倍率を適用し、ベースラインとの差分を評価します。ファイナルドライブ、サスペンション、タイヤの倍率は設定値として保持しますが、実測結果を偽装せず、実物理バックエンドが必要であることを仮定として出力します。これにより、解析画面は推定値・実物理値・記録値を区別して表示できます。
 
-静的確認は`tools/phase8_static_validate.py`で実行できます。UE5.9本体、Chaos Vehicles、実車Actor、入力マッピングがないため、実物理シミュレーション、タイヤ接地、サスペンション作動、Editor走行テストの起動検証は未実施です。これらはAdapter実装を差し替える次工程で接続します。
+静的確認は`tools/phase9_static_validate.py`で実行できます。グラフ描画、複数記録のEditor重ね合わせ、Chaos実走行データからの自動Capture、実物理によるチューニング効果の測定は、UE5.9 EditorとPhase 8の物理Adapter接続後に追加します。
