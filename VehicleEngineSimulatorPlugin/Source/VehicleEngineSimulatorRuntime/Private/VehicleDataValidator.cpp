@@ -40,5 +40,33 @@ FVehicleDataValidationResult FVehicleDataValidator::Validate(const UVehicleDataA
             Result.Errors.Add(TEXT("Initial fuel cannot exceed maximum fuel capacity."));
         }
     }
+    if (Asset.Transmission.ForwardGearCount < 1)
+    {
+        Result.bValid = false;
+        Result.Errors.Add(TEXT("Transmission must define at least one forward gear."));
+    }
+    if (Asset.Transmission.GearRatios.Num() > 0 && Asset.Transmission.GearRatios.Num() != Asset.Transmission.ForwardGearCount)
+    {
+        Result.bValid = false;
+        Result.Errors.Add(TEXT("Gear ratio count must match ForwardGearCount."));
+    }
+    if (Asset.FrontTire.WidthMm <= 0.0f || Asset.RearTire.WidthMm <= 0.0f)
+    {
+        Result.bValid = false;
+        Result.Errors.Add(TEXT("Tire widths must be greater than zero."));
+    }
+    if (Asset.Aerodynamics.FrontalAreaM2 <= 0.0f)
+    {
+        Result.bValid = false;
+        Result.Errors.Add(TEXT("Aerodynamic frontal area must be greater than zero."));
+    }
+    for (const FVehiclePartData& Part : Asset.Parts)
+    {
+        if (Part.PartId.IsNone())
+        {
+            Result.bValid = false;
+            Result.Errors.Add(TEXT("Every vehicle part must have a PartId."));
+        }
+    }
     return Result;
 }

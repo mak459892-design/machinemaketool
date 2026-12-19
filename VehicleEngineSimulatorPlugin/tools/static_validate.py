@@ -21,8 +21,12 @@ required = [
     "Source/VehicleEngineSimulatorRuntime/Public/VehicleDataTypes.h",
     "Source/VehicleEngineSimulatorRuntime/Public/VehicleMassFuelComponent.h",
     "Source/VehicleEngineSimulatorRuntime/Public/EngineSimulatorBridge.h",
+    "Source/VehicleEngineSimulatorRuntime/Public/VehicleAuthoringData.h",
+    "Source/VehicleEngineSimulatorRuntime/Public/VehiclePerformanceCalculator.h",
+    "Source/VehicleEngineSimulatorRuntime/Public/VehicleImportReport.h",
     "Source/VehicleEngineSimulatorRuntime/Private/VehicleMassFuelComponent.cpp",
     "Source/VehicleEngineSimulatorRuntime/Private/EngineSimulatorBridge.cpp",
+    "Source/VehicleEngineSimulatorRuntime/Private/VehiclePerformanceCalculator.cpp",
     "Source/VehicleEngineSimulatorRuntime/Private/VehicleDataValidator.cpp",
     "Resources/engine_sim_vehicle_template.mr",
 ]
@@ -39,6 +43,16 @@ bridge_h = (ROOT / "Source/VehicleEngineSimulatorRuntime/Public/EngineSimulatorB
 if "ScriptFile" not in bridge_h or "EngineNode" not in bridge_h:
     errors.append("Engine Simulator source contract is incomplete")
 
+authoring_h = (ROOT / "Source/VehicleEngineSimulatorRuntime/Public/VehicleAuthoringData.h").read_text()
+for invariant in ["FTransmissionData", "FSuspensionCornerData", "FTireData", "FBrakeData", "FAerodynamicsData", "FVehiclePartData", "FTelemetryChannel"]:
+    if invariant not in authoring_h:
+        errors.append(f"authoring data invariant missing: {invariant}")
+
+calculator_cpp = (ROOT / "Source/VehicleEngineSimulatorRuntime/Private/VehiclePerformanceCalculator.cpp").read_text()
+for invariant in ["CalculateWheelTorque", "CalculateVehicleSpeedKph", "CalculateAerodynamicForces", "EstimateBrakingDistanceM"]:
+    if invariant not in calculator_cpp:
+        errors.append(f"performance calculator invariant missing: {invariant}")
+
 if errors:
     print("STATIC VALIDATION FAILED")
     print("\n".join(f"- {e}" for e in errors))
@@ -46,4 +60,4 @@ if errors:
 
 print("STATIC VALIDATION PASSED")
 print(f"Plugin: {plugin}")
-print("Checked: module metadata, required files, Engine Simulator source contract, fuel mass and center-of-mass invariants")
+print("Checked: module metadata, required files, authoring data, performance formulas, Engine Simulator source contract, fuel mass and center-of-mass invariants")

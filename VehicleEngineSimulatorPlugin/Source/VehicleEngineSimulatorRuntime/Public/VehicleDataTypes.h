@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "VehicleAuthoringData.h"
 #include "VehicleDataTypes.generated.h"
 
 USTRUCT(BlueprintType)
@@ -129,4 +130,49 @@ public:
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Engine Output")
     TArray<FEngineOutputPoint> EngineOutputCurve;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Powertrain")
+    EVehicleDriveType DriveType = EVehicleDriveType::FR;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Powertrain")
+    FTransmissionData Transmission;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Powertrain")
+    FDifferentialData Differential;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Suspension")
+    FSuspensionCornerData SuspensionFrontLeft;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Suspension")
+    FSuspensionCornerData SuspensionFrontRight;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Suspension")
+    FSuspensionCornerData SuspensionRearLeft;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Suspension")
+    FSuspensionCornerData SuspensionRearRight;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Tires")
+    FTireData FrontTire;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Tires")
+    FTireData RearTire;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Brakes")
+    FBrakeData FrontBrakes;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Brakes")
+    FBrakeData RearBrakes;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Aerodynamics")
+    FAerodynamicsData Aerodynamics;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Parts")
+    TArray<FVehiclePartData> Parts;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Import")
+    TArray<FVehicleImportRecord> ImportHistory;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Telemetry")
+    TArray<FTelemetryChannel> TelemetryChannels;
 };
