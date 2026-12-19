@@ -61,6 +61,9 @@ assert "OnSelectionChanged" in toolkit
 assert "AddPartFromForm" in toolkit
 assert "RenameSelectedPart" in toolkit
 assert "ReparentSelectedPart" in toolkit
+assert "SNumericEntryBox<float>" in toolkit
+assert "GetSelectedTransformValue" in toolkit
+assert "SetSelectedTransformValue" in toolkit
 roadmap = (ROOT / "ROADMAP.md").read_text(encoding="utf-8")
 for needle in ("専用Asset Editor", "3Dビューポート", "Undo／Redo"):
     assert needle in roadmap

@@ -14,6 +14,7 @@
 #include "Widgets/Text/STextBlock.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SEditableTextBox.h"
+#include "Widgets/Input/SNumericEntryBox.h"
 #include "Widgets/Layout/SHorizontalBox.h"
 #include "Widgets/Views/STreeView.h"
 #include "Styling/AppStyle.h"
@@ -143,6 +144,32 @@ TSharedRef<SDockTab> FVehicleAssetEditorToolkit::SpawnPartsTab(const FSpawnTabAr
                 [SAssignNew(ParentIdInput, SEditableTextBox).HintText(LOCTEXT("ParentIdHint", "Parent Part ID (empty = root)"))]
                 + SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)
                 [SAssignNew(CategoryInput, SEditableTextBox).HintText(LOCTEXT("CategoryHint", "Category (for Add)"))]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
+                [SNew(STextBlock).Text(LOCTEXT("TransformTitle", "Selected Transform (Location / Rotation / Scale)"))]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)
+                [SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().FillWidth(1.0f).Padding(0, 0, 2, 0)
+                    [SNew(SNumericEntryBox<float>).LabelVAlign(VAlign_Center).AllowSpin(true).Value_Lambda([this]() { return GetSelectedTransformValue(0); }).OnValueCommitted_Lambda([this](float Value, ETextCommit::Type) { SetSelectedTransformValue(0, Value); })]
+                    + SHorizontalBox::Slot().FillWidth(1.0f).Padding(2, 0, 2, 0)
+                    [SNew(SNumericEntryBox<float>).AllowSpin(true).Value_Lambda([this]() { return GetSelectedTransformValue(1); }).OnValueCommitted_Lambda([this](float Value, ETextCommit::Type) { SetSelectedTransformValue(1, Value); })]
+                    + SHorizontalBox::Slot().FillWidth(1.0f).Padding(2, 0, 0, 0)
+                    [SNew(SNumericEntryBox<float>).AllowSpin(true).Value_Lambda([this]() { return GetSelectedTransformValue(2); }).OnValueCommitted_Lambda([this](float Value, ETextCommit::Type) { SetSelectedTransformValue(2, Value); })]]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)
+                [SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().FillWidth(1.0f).Padding(0, 0, 2, 0)
+                    [SNew(SNumericEntryBox<float>).AllowSpin(true).Value_Lambda([this]() { return GetSelectedTransformValue(3); }).OnValueCommitted_Lambda([this](float Value, ETextCommit::Type) { SetSelectedTransformValue(3, Value); })]
+                    + SHorizontalBox::Slot().FillWidth(1.0f).Padding(2, 0, 2, 0)
+                    [SNew(SNumericEntryBox<float>).AllowSpin(true).Value_Lambda([this]() { return GetSelectedTransformValue(4); }).OnValueCommitted_Lambda([this](float Value, ETextCommit::Type) { SetSelectedTransformValue(4, Value); })]
+                    + SHorizontalBox::Slot().FillWidth(1.0f).Padding(2, 0, 0, 0)
+                    [SNew(SNumericEntryBox<float>).AllowSpin(true).Value_Lambda([this]() { return GetSelectedTransformValue(5); }).OnValueCommitted_Lambda([this](float Value, ETextCommit::Type) { SetSelectedTransformValue(5, Value); })]]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)
+                [SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().FillWidth(1.0f).Padding(0, 0, 2, 0)
+                    [SNew(SNumericEntryBox<float>).AllowSpin(true).Value_Lambda([this]() { return GetSelectedTransformValue(6); }).OnValueCommitted_Lambda([this](float Value, ETextCommit::Type) { SetSelectedTransformValue(6, Value); })]
+                    + SHorizontalBox::Slot().FillWidth(1.0f).Padding(2, 0, 2, 0)
+                    [SNew(SNumericEntryBox<float>).AllowSpin(true).Value_Lambda([this]() { return GetSelectedTransformValue(7); }).OnValueCommitted_Lambda([this](float Value, ETextCommit::Type) { SetSelectedTransformValue(7, Value); })]
+                    + SHorizontalBox::Slot().FillWidth(1.0f).Padding(2, 0, 0, 0)
+                    [SNew(SNumericEntryBox<float>).AllowSpin(true).Value_Lambda([this]() { return GetSelectedTransformValue(8); }).OnValueCommitted_Lambda([this](float Value, ETextCommit::Type) { SetSelectedTransformValue(8, Value); })]]
                 + SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
                 [SNew(SHorizontalBox)
                     + SHorizontalBox::Slot().FillWidth(1.0f).Padding(0, 0, 2, 0)
@@ -277,6 +304,68 @@ FReply FVehicleAssetEditorToolkit::ReparentSelectedPart()
         if (PreviewViewport.IsValid()) PreviewViewport->RefreshPreview();
     }
     return FReply::Handled();
+}
+
+TOptional<float> FVehicleAssetEditorToolkit::GetSelectedTransformValue(int32 ComponentIndex) const
+{
+    if (!EditingAsset || SelectedPartId == NAME_None) return TOptional<float>();
+    for (const FVehiclePartData& Part : EditingAsset->Parts)
+    {
+        if (Part.PartId != SelectedPartId) continue;
+        const FVector Location = Part.LocalTransform.GetLocation();
+        const FRotator Rotation = Part.LocalTransform.Rotator();
+        const FVector Scale = Part.LocalTransform.GetScale3D();
+        switch (ComponentIndex)
+        {
+        case 0: return Location.X;
+        case 1: return Location.Y;
+        case 2: return Location.Z;
+        case 3: return Rotation.Roll;
+        case 4: return Rotation.Pitch;
+        case 5: return Rotation.Yaw;
+        case 6: return Scale.X;
+        case 7: return Scale.Y;
+        case 8: return Scale.Z;
+        default: return TOptional<float>();
+        }
+    }
+    return TOptional<float>();
+}
+
+void FVehicleAssetEditorToolkit::SetSelectedTransformValue(int32 ComponentIndex, float Value)
+{
+    if (!EditingAsset || SelectedPartId == NAME_None || !FMath::IsFinite(Value)) return;
+    for (const FVehiclePartData& Part : EditingAsset->Parts)
+    {
+        if (Part.PartId != SelectedPartId) continue;
+        FTransform NewTransform = Part.LocalTransform;
+        FVector Location = NewTransform.GetLocation();
+        FRotator Rotation = NewTransform.Rotator();
+        FVector Scale = NewTransform.GetScale3D();
+        switch (ComponentIndex)
+        {
+        case 0: Location.X = Value; break;
+        case 1: Location.Y = Value; break;
+        case 2: Location.Z = Value; break;
+        case 3: Rotation.Roll = Value; break;
+        case 4: Rotation.Pitch = Value; break;
+        case 5: Rotation.Yaw = Value; break;
+        case 6: Scale.X = Value; break;
+        case 7: Scale.Y = Value; break;
+        case 8: Scale.Z = Value; break;
+        default: return;
+        }
+        NewTransform.SetLocation(Location);
+        NewTransform.SetRotation(Rotation.Quaternion());
+        NewTransform.SetScale3D(Scale);
+        FString Error;
+        if (UVehiclePartEditingService::SetTransform(EditingAsset, SelectedPartId, NewTransform, Error))
+        {
+            if (DetailsView.IsValid()) DetailsView->SetObject(EditingAsset);
+            if (PreviewViewport.IsValid()) PreviewViewport->RefreshPreview();
+        }
+        return;
+    }
 }
 
 #undef LOCTEXT_NAMESPACE

@@ -35,6 +35,8 @@ private:
     FReply AddPartFromForm();
     FReply RenameSelectedPart();
     FReply ReparentSelectedPart();
+    TOptional<float> GetSelectedTransformValue(int32 ComponentIndex) const;
+    void SetSelectedTransformValue(int32 ComponentIndex, float Value);
 
 private:
     UVehicleDataAsset* EditingAsset = nullptr;
