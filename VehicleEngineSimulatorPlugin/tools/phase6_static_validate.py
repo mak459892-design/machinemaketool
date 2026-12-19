@@ -19,6 +19,12 @@ required = {
     "Source/VehicleEngineSimulatorEditor/Private/VehicleEngineSimulatorEditor.cpp": [
         "RegisterAssetTypeActions", "UnregisterAssetTypeActions"
     ],
+    "Source/VehicleEngineSimulatorEditor/Public/VehiclePartEditingService.h": [
+        "AddPart", "RemovePart", "DuplicatePart", "RenamePart", "SetParent", "SetVisibility"
+    ],
+    "Source/VehicleEngineSimulatorEditor/Private/VehiclePartEditingService.cpp": [
+        "GetWorldTransform", "WouldCreateCycle", "GetRelativeTransform", "MarkPackageDirty"
+    ],
 }
 for relative, needles in required.items():
     path = ROOT / relative

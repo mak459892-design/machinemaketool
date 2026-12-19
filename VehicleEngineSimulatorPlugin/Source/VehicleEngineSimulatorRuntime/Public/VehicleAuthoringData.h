@@ -174,6 +174,12 @@ struct FVehiclePartData
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Part")
     FVector LocalCenterOfMass = FVector::ZeroVector;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Part")
+    FTransform LocalTransform = FTransform::Identity;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Part")
+    bool bVisible = true;
 };
 
 USTRUCT(BlueprintType)

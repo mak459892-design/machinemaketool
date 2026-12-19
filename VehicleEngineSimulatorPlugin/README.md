@@ -94,3 +94,11 @@ LODとコリジョンは、現在のVehicleDataAssetだけではUnreal Meshの�
 外部KN5変換完了とUnreal Asset生成完了を混同しないよう、Asset生成結果に`bExternalConversionCompleted`、`bUnrealAssetsGenerated`、`bRequiresUnrealEditorImport`を追加しました。UE5.9 Editorを介した実Asset生成が完了していない場合、成功扱いにせず明示的な警告を返します。
 
 UE5.9本体がないため、C++コンパイル、UHT、実3Dビューポート、Editor Import Factory、Static／Skeletal Mesh Asset生成、Material／Texture保存、Chaos走行、Cook、Packagingは今回も未検証です。静的検証の合格をUE5.9動作確認済みとは扱いません。
+
+## 25. 添付指示書対応：パーツ編集実処理
+
+`FVehiclePartData`へ`LocalTransform`と`bVisible`を追加し、`UVehiclePartEditingService`でパーツの追加、削除、複製、名前変更、親子変更、表示・非表示変更を実行できるようにしました。各操作は`Modify()`と`MarkPackageDirty()`を呼び出してVehicleDataAssetへ保存対象として反映します。
+
+親子変更と親パーツ削除では、変更前のワールドTransformを計算し、新しい親に対する相対Transformを再計算するため、位置・回転・スケールが不正に飛ばないようにしています。循環参照、欠損親、重複PartId、無効な名前はエラーとして拒否します。パーツ名変更時は子パーツの親参照と破損定義のPartIdも更新します。
+
+このサービスはデータ編集処理を実装したものであり、UE5.9の3Dビューポート上のマウス操作、実Mesh表示、Transform Gizmoとの接続は別途UE5.9 Editor実装が必要です。
