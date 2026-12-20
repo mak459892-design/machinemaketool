@@ -119,7 +119,6 @@ void SVehiclePreviewViewport::RefreshPreview()
         if (USceneComponent* SceneComponent = Cast<USceneComponent>(Component))
         {
             SceneComponent->SetVisibility(Part.bVisible, true);
-            SceneComponent->SetComponentTransform(GetWorldTransformForPart(PartIndex));
         }
         if (UPrimitiveComponent* PrimitiveComponent = Cast<UPrimitiveComponent>(Component))
         {

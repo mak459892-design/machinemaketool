@@ -25,7 +25,6 @@ public:
 
 protected:
     virtual TSharedRef<FEditorViewportClient> MakeEditorViewportClient() override;
-    virtual EVisibility OnGetViewportRenderTargetVisibility() const override { return EVisibility::Visible; }
 
 private:
     void ClearPreviewComponents();

@@ -20,7 +20,6 @@
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Input/SNumericEntryBox.h"
 #include "Widgets/Input/SSearchBox.h"
-#include "Widgets/Layout/SHorizontalBox.h"
 #include "Widgets/Views/STreeView.h"
 #include "Styling/AppStyle.h"
 
