@@ -229,13 +229,46 @@ FEngineSimulatorExportResult UEngineSimulatorIntegrationService::ExportForReview
 
 FEngineSimulatorExportResult UEngineSimulatorIntegrationService::SaveReviewCopy(UVehicleDataAsset* VehicleAsset, const FString& DestinationDirectory)
 {
+    FEngineSimulatorExportResult Result;
+    if (!VehicleAsset)
+    {
+        Result.Errors.Add(TEXT("VehicleDataAsset is null."));
+        return Result;
+    }
     if (DestinationDirectory.IsEmpty())
     {
-        FEngineSimulatorExportResult Result;
         Result.Errors.Add(TEXT("A destination directory is required to save a review copy."));
         return Result;
     }
-    return ExportForReview(VehicleAsset, DestinationDirectory, true);
+
+    // ExportForReview is shared with the normal export operation and records
+    // analysis/export metadata. A review copy must not alter the formal asset,
+    // so preserve and restore every field touched by that shared path.
+    const FString OriginalSourceScript = VehicleAsset->EngineSimulatorSourceScript;
+    const FEngineSimulatorScriptAnalysis OriginalAnalysis = VehicleAsset->EngineSimulatorAnalysis;
+    const FString OriginalAnalysisUtc = VehicleAsset->EngineSimulatorAnalysisUtc;
+    const FEngineOutputSummary OriginalOutputSummary = VehicleAsset->EngineOutputSummary;
+    const FString OriginalLastExportPath = VehicleAsset->EngineSimulatorLastExportPath;
+    const FString OriginalLastExportUtc = VehicleAsset->EngineSimulatorLastExportUtc;
+    const FString OriginalSyncState = VehicleAsset->EngineSimulatorSyncState;
+    UPackage* Package = VehicleAsset->GetOutermost();
+    const bool bWasPackageDirty = Package && Package->IsDirty();
+
+    Result = ExportForReview(VehicleAsset, DestinationDirectory, true);
+
+    VehicleAsset->Modify();
+    VehicleAsset->EngineSimulatorSourceScript = OriginalSourceScript;
+    VehicleAsset->EngineSimulatorAnalysis = OriginalAnalysis;
+    VehicleAsset->EngineSimulatorAnalysisUtc = OriginalAnalysisUtc;
+    VehicleAsset->EngineOutputSummary = OriginalOutputSummary;
+    VehicleAsset->EngineSimulatorLastExportPath = OriginalLastExportPath;
+    VehicleAsset->EngineSimulatorLastExportUtc = OriginalLastExportUtc;
+    VehicleAsset->EngineSimulatorSyncState = OriginalSyncState;
+    if (Package)
+    {
+        Package->SetDirtyFlag(bWasPackageDirty);
+    }
+    return Result;
 }
 
 FEngineSimulatorExportResult UEngineSimulatorIntegrationService::OpenInEngineSimulator(UVehicleDataAsset* VehicleAsset, const FString& ReviewDirectory)
