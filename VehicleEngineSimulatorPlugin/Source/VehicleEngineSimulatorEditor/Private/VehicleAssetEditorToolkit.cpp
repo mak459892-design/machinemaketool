@@ -61,22 +61,22 @@ void FVehicleAssetEditorToolkit::AddReferencedObjects(FReferenceCollector& Colle
     Collector.AddReferencedObject(EditingAsset);
 }
 
-void FVehicleAssetEditorToolkit::RegisterTabSpawners(const TSharedRef<FTabManager>& TabManager)
+void FVehicleAssetEditorToolkit::RegisterTabSpawners(const TSharedRef<FTabManager>& InTabManager)
 {
-    FAssetEditorToolkit::RegisterTabSpawners(TabManager);
-    TabManager->RegisterTabSpawner(VehicleEditorTabs::Main, FOnSpawnTab::CreateSP(this, &FVehicleAssetEditorToolkit::SpawnMainTab)).SetDisplayName(LOCTEXT("MainTab", "Vehicle Preview"));
-    TabManager->RegisterTabSpawner(VehicleEditorTabs::Parts, FOnSpawnTab::CreateSP(this, &FVehicleAssetEditorToolkit::SpawnPartsTab)).SetDisplayName(LOCTEXT("PartsTab", "Parts"));
-    TabManager->RegisterTabSpawner(VehicleEditorTabs::Details, FOnSpawnTab::CreateSP(this, &FVehicleAssetEditorToolkit::SpawnDetailsTab)).SetDisplayName(LOCTEXT("DetailsTab", "Details"));
-    TabManager->RegisterTabSpawner(VehicleEditorTabs::Validation, FOnSpawnTab::CreateSP(this, &FVehicleAssetEditorToolkit::SpawnValidationTab)).SetDisplayName(LOCTEXT("ValidationTab", "Validation"));
+    FAssetEditorToolkit::RegisterTabSpawners(InTabManager);
+    InTabManager->RegisterTabSpawner(VehicleEditorTabs::Main, FOnSpawnTab::CreateSP(this, &FVehicleAssetEditorToolkit::SpawnMainTab)).SetDisplayName(LOCTEXT("MainTab", "Vehicle Preview"));
+    InTabManager->RegisterTabSpawner(VehicleEditorTabs::Parts, FOnSpawnTab::CreateSP(this, &FVehicleAssetEditorToolkit::SpawnPartsTab)).SetDisplayName(LOCTEXT("PartsTab", "Parts"));
+    InTabManager->RegisterTabSpawner(VehicleEditorTabs::Details, FOnSpawnTab::CreateSP(this, &FVehicleAssetEditorToolkit::SpawnDetailsTab)).SetDisplayName(LOCTEXT("DetailsTab", "Details"));
+    InTabManager->RegisterTabSpawner(VehicleEditorTabs::Validation, FOnSpawnTab::CreateSP(this, &FVehicleAssetEditorToolkit::SpawnValidationTab)).SetDisplayName(LOCTEXT("ValidationTab", "Validation"));
 }
 
-void FVehicleAssetEditorToolkit::UnregisterTabSpawners(const TSharedRef<FTabManager>& TabManager)
+void FVehicleAssetEditorToolkit::UnregisterTabSpawners(const TSharedRef<FTabManager>& InTabManager)
 {
-    TabManager->UnregisterTabSpawner(VehicleEditorTabs::Main);
-    TabManager->UnregisterTabSpawner(VehicleEditorTabs::Parts);
-    TabManager->UnregisterTabSpawner(VehicleEditorTabs::Details);
-    TabManager->UnregisterTabSpawner(VehicleEditorTabs::Validation);
-    FAssetEditorToolkit::UnregisterTabSpawners(TabManager);
+    InTabManager->UnregisterTabSpawner(VehicleEditorTabs::Main);
+    InTabManager->UnregisterTabSpawner(VehicleEditorTabs::Parts);
+    InTabManager->UnregisterTabSpawner(VehicleEditorTabs::Details);
+    InTabManager->UnregisterTabSpawner(VehicleEditorTabs::Validation);
+    FAssetEditorToolkit::UnregisterTabSpawners(InTabManager);
 }
 
 TSharedRef<SDockTab> FVehicleAssetEditorToolkit::SpawnMainTab(const FSpawnTabArgs& Args)
@@ -251,7 +251,7 @@ TSharedRef<SDockTab> FVehicleAssetEditorToolkit::SpawnPartsTab(const FSpawnTabAr
                     + SHorizontalBox::Slot().FillWidth(1.0f).Padding(2, 0, 0, 0)
                     [SNew(SButton).Text(LOCTEXT("RenamePartFromForm", "Rename selected")).OnClicked(this, &FVehicleAssetEditorToolkit::RenameSelectedPart)]
                     + SHorizontalBox::Slot().FillWidth(1.0f).Padding(2, 0, 0, 0)
-                    [SNew(SButton).Text(LOCTEXT("ReparentPartFromForm", "Set parent")).OnClicked(this, &FVehicleAssetEditorToolkit::ReparentSelectedPart)]]];
+                    [SNew(SButton).Text(LOCTEXT("ReparentPartFromForm", "Set parent")).OnClicked(this, &FVehicleAssetEditorToolkit::ReparentSelectedPart)]]]];
 }
 
 void FVehicleAssetEditorToolkit::BuildPartItems()
