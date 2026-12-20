@@ -105,7 +105,35 @@ TArray<FVehicleSoundRuntimeValue> UVehiclePresentationService::EvaluateSoundChan
         Value.Volume = FMath::Max(0.0f, Channel.Volume) * (0.35f + 0.65f * FMath::Max(NormalizedThrottle, NormalizedLoad));
         Value.Pitch = FMath::Max(0.01f, Channel.Pitch) * (0.85f + 0.30f * NormalizedRpm);
         Value.bUsesEngineSimulator = Channel.bEngineSimulatorSource && VehicleAsset->bUseEngineSimulatorAudio;
-        Value.EffectiveSourceAssetPath = Value.bUsesEngineSimulator ? VehicleAsset->EngineSimulatorScriptFile : Channel.SourceAssetPath;
+        Value.EffectiveSourceAssetPath = Value.bUsesEngineSimulator
+            ? (VehicleAsset->KsRacingEngineAudio.ImportedSoundWaveAssetPaths.Num() > 0 ? VehicleAsset->KsRacingEngineAudio.ImportedSoundWaveAssetPaths[0] : VehicleAsset->EngineSimulatorScriptFile)
+            : Channel.SourceAssetPath;
+        Results.Add(Value);
+    }
+    return Results;
+}
+
+TArray<FVehicleSoundRuntimeValue> UVehiclePresentationService::EvaluateEngineSimulatorSoundChannels(const UVehicleDataAsset* VehicleAsset, const FKsRacingEngineAudioInput& AudioInput)
+{
+    TArray<FVehicleSoundRuntimeValue> Results;
+    if (!VehicleAsset) return Results;
+
+    const FKsRacingEngineAudioOutput AudioOutput = UKsRacingEngineAudioRuntime::Evaluate(VehicleAsset->KsRacingEngineAudio, AudioInput);
+    const float NormalizedRpm = FMath::Clamp(AudioInput.EngineRpm / 8000.0f, 0.0f, 1.0f);
+    const float EngineActivity = FMath::Clamp(FMath::Max(AudioOutput.ExhaustPulseAmplitude, AudioOutput.IntakeAmplitude), 0.0f, 1.0f);
+    const float TurboActivity = FMath::Clamp(AudioOutput.TurboWhineAmplitude, 0.0f, 1.0f);
+    for (const FSoundChannelData& Channel : VehicleAsset->SoundChannels)
+    {
+        FVehicleSoundRuntimeValue Value;
+        Value.ChannelName = Channel.ChannelName;
+        Value.bUsesEngineSimulator = Channel.bEngineSimulatorSource && VehicleAsset->bUseEngineSimulatorAudio;
+        Value.EffectiveSourceAssetPath = Value.bUsesEngineSimulator
+            ? (VehicleAsset->KsRacingEngineAudio.ImportedSoundWaveAssetPaths.Num() > 0 ? VehicleAsset->KsRacingEngineAudio.ImportedSoundWaveAssetPaths[0] : VehicleAsset->EngineSimulatorScriptFile)
+            : Channel.SourceAssetPath;
+        const float StateVolume = Value.bUsesEngineSimulator ? (0.20f + 0.80f * EngineActivity) : 1.0f;
+        Value.Volume = FMath::Max(0.0f, Channel.Volume) * StateVolume;
+        Value.Pitch = FMath::Max(0.01f, Channel.Pitch) * (0.75f + 0.50f * NormalizedRpm);
+        Value.TurboAmplitude = Value.bUsesEngineSimulator ? TurboActivity : 0.0f;
         Results.Add(Value);
     }
     return Results;

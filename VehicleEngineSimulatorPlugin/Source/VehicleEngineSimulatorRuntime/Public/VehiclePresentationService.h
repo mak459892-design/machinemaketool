@@ -24,6 +24,9 @@ struct FVehicleSoundRuntimeValue
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Sound")
     bool bUsesEngineSimulator = false;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Sound")
+    float TurboAmplitude = 0.0f;
 };
 
 USTRUCT(BlueprintType)
@@ -70,6 +73,9 @@ public:
 
     UFUNCTION(BlueprintCallable, Category="Vehicle Presentation")
     static TArray<FVehicleSoundRuntimeValue> EvaluateSoundChannels(const UVehicleDataAsset* VehicleAsset, float EngineRpm, float Throttle, float Load);
+
+    UFUNCTION(BlueprintCallable, Category="Vehicle Presentation")
+    static TArray<FVehicleSoundRuntimeValue> EvaluateEngineSimulatorSoundChannels(const UVehicleDataAsset* VehicleAsset, const FKsRacingEngineAudioInput& AudioInput);
 
     UFUNCTION(BlueprintPure, Category="Vehicle Presentation")
     static FTransform SampleAnimationTrack(const FAnimationTrackData& Track, float TimeSeconds);
