@@ -4,6 +4,7 @@
 #include "HAL/FileManager.h"
 #include "HAL/PlatformProcess.h"
 #include "Misc/DateTime.h"
+#include "Misc/DefaultValueHelper.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Interfaces/IPluginManager.h"
@@ -34,6 +35,39 @@ namespace
         Source.RemoveAt(ValueStart, ValueEnd - ValueStart);
         Source.InsertAt(ValueStart, Value);
         return true;
+    }
+
+    bool TryReadLengthParameter(const FEngineSimulatorScriptAnalysis& Analysis, const TArray<FString>& Names, float& OutMeters)
+    {
+        for (const FEngineSimulatorScriptParameter& Parameter : Analysis.Parameters)
+        {
+            bool bNameMatches = false;
+            for (const FString& Name : Names)
+            {
+                if (Parameter.ParameterName.Equals(Name, ESearchCase::IgnoreCase))
+                {
+                    bNameMatches = true;
+                    break;
+                }
+            }
+            if (!bNameMatches) continue;
+
+            FString NumericPart = Parameter.RawValue;
+            const int32 ExpressionMarker = NumericPart.Find(TEXT("*"));
+            if (ExpressionMarker != INDEX_NONE) NumericPart.LeftInline(ExpressionMarker);
+            NumericPart.TrimStartAndEndInline();
+            float Value = 0.0f;
+            if (!FDefaultValueHelper::ParseFloat(*NumericPart, Value)) return false;
+
+            if (Parameter.UnitName.Equals(TEXT("mm"), ESearchCase::IgnoreCase)) Value *= 0.001f;
+            else if (Parameter.UnitName.Equals(TEXT("cm"), ESearchCase::IgnoreCase)) Value *= 0.01f;
+            else if (Parameter.UnitName.Equals(TEXT("in"), ESearchCase::IgnoreCase)) Value *= 0.0254f;
+            else if (!Parameter.UnitName.IsEmpty() && !Parameter.UnitName.Equals(TEXT("m"), ESearchCase::IgnoreCase)) return false;
+
+            OutMeters = FMath::Max(0.0f, Value);
+            return true;
+        }
+        return false;
     }
 
     FString ResolveSourceScript(const UVehicleDataAsset& Asset, const FString& RuntimeRoot)
@@ -149,6 +183,19 @@ FEngineSimulatorExportResult UEngineSimulatorIntegrationService::ExportForReview
     VehicleAsset->KsRacingEngineAudio.Warnings.Append(Analysis.Warnings);
     VehicleAsset->KsRacingEngineAudio.Warnings.Append(Analysis.UnsupportedParameters);
     VehicleAsset->KsRacingEngineAudio.Warnings.Add(TEXT("This is parsed Engine Simulator parameter data; it is not generated audio and does not replace Engine Simulator audio output."));
+    TArray<FString> ExhaustLengthNames = { TEXT("exhaust_primary_length"), TEXT("exhaust_length"), TEXT("primary_length") };
+    TArray<FString> ExhaustDiameterNames = { TEXT("exhaust_primary_diameter"), TEXT("exhaust_diameter"), TEXT("primary_diameter") };
+    TArray<FString> IntakeLengthNames = { TEXT("intake_length"), TEXT("intake_runner_length") };
+    TArray<FString> IntakeDiameterNames = { TEXT("intake_diameter"), TEXT("intake_runner_diameter") };
+    float ParsedLength = 0.0f;
+    if (TryReadLengthParameter(Analysis, ExhaustLengthNames, ParsedLength))
+        VehicleAsset->KsRacingEngineAudio.ExhaustPrimaryLengthMeters = ParsedLength;
+    if (TryReadLengthParameter(Analysis, ExhaustDiameterNames, ParsedLength))
+        VehicleAsset->KsRacingEngineAudio.ExhaustPrimaryDiameterMeters = ParsedLength;
+    if (TryReadLengthParameter(Analysis, IntakeLengthNames, ParsedLength))
+        VehicleAsset->KsRacingEngineAudio.IntakeLengthMeters = ParsedLength;
+    if (TryReadLengthParameter(Analysis, IntakeDiameterNames, ParsedLength))
+        VehicleAsset->KsRacingEngineAudio.IntakeDiameterMeters = ParsedLength;
     if (ReplaceLabelValue(Source, TEXT("bore"), FString::SanitizeFloat(Settings.BoreMillimeters), TEXT("mm")))
         Result.SupportedParameters.Add(TEXT("bore"));
     else
