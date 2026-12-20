@@ -139,6 +139,16 @@ FEngineSimulatorExportResult UEngineSimulatorIntegrationService::ExportForReview
     Result.Warnings.Append(Analysis.Warnings);
 
     const FEngineSimulatorAuthoringData& Settings = VehicleAsset->EngineSimulatorSettings;
+    VehicleAsset->KsRacingEngineAudio.CylinderCount = FMath::Max(1, Settings.CylinderCount);
+    VehicleAsset->KsRacingEngineAudio.FiringOrder = Settings.FiringOrder;
+    VehicleAsset->KsRacingEngineAudio.bHasTurbocharger = Settings.bHasTurbocharger;
+    VehicleAsset->KsRacingEngineAudio.TurboMaximumBoostKpa = FMath::Max(0.0f, Settings.TurbochargerBoostKpa);
+    VehicleAsset->KsRacingEngineAudio.OriginalScript = Source;
+    VehicleAsset->KsRacingEngineAudio.Source = EKsRacingAudioDataSource::EngineSimulatorParsed;
+    VehicleAsset->KsRacingEngineAudio.Warnings.Reset();
+    VehicleAsset->KsRacingEngineAudio.Warnings.Append(Analysis.Warnings);
+    VehicleAsset->KsRacingEngineAudio.Warnings.Append(Analysis.UnsupportedParameters);
+    VehicleAsset->KsRacingEngineAudio.Warnings.Add(TEXT("This is parsed Engine Simulator parameter data; it is not generated audio and does not replace Engine Simulator audio output."));
     if (ReplaceLabelValue(Source, TEXT("bore"), FString::SanitizeFloat(Settings.BoreMillimeters), TEXT("mm")))
         Result.SupportedParameters.Add(TEXT("bore"));
     else
@@ -247,6 +257,8 @@ FEngineSimulatorExportResult UEngineSimulatorIntegrationService::SaveReviewCopy(
     const FString OriginalSourceScript = VehicleAsset->EngineSimulatorSourceScript;
     const FEngineSimulatorScriptAnalysis OriginalAnalysis = VehicleAsset->EngineSimulatorAnalysis;
     const FString OriginalAnalysisUtc = VehicleAsset->EngineSimulatorAnalysisUtc;
+    const FKsRacingEngineAudioData OriginalAudioData = VehicleAsset->KsRacingEngineAudio;
+    const TArray<FEngineOutputPoint> OriginalOutputCurve = VehicleAsset->EngineOutputCurve;
     const FEngineOutputSummary OriginalOutputSummary = VehicleAsset->EngineOutputSummary;
     const FString OriginalLastExportPath = VehicleAsset->EngineSimulatorLastExportPath;
     const FString OriginalLastExportUtc = VehicleAsset->EngineSimulatorLastExportUtc;
@@ -260,6 +272,8 @@ FEngineSimulatorExportResult UEngineSimulatorIntegrationService::SaveReviewCopy(
     VehicleAsset->EngineSimulatorSourceScript = OriginalSourceScript;
     VehicleAsset->EngineSimulatorAnalysis = OriginalAnalysis;
     VehicleAsset->EngineSimulatorAnalysisUtc = OriginalAnalysisUtc;
+    VehicleAsset->KsRacingEngineAudio = OriginalAudioData;
+    VehicleAsset->EngineOutputCurve = OriginalOutputCurve;
     VehicleAsset->EngineOutputSummary = OriginalOutputSummary;
     VehicleAsset->EngineSimulatorLastExportPath = OriginalLastExportPath;
     VehicleAsset->EngineSimulatorLastExportUtc = OriginalLastExportUtc;
