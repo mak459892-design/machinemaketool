@@ -70,6 +70,56 @@ namespace
         return false;
     }
 
+    bool TryReadScalarParameter(const FEngineSimulatorScriptAnalysis& Analysis, const TArray<FString>& Names, float& OutValue)
+    {
+        for (const FEngineSimulatorScriptParameter& Parameter : Analysis.Parameters)
+        {
+            for (const FString& Name : Names)
+            {
+                if (!Parameter.ParameterName.Equals(Name, ESearchCase::IgnoreCase)) continue;
+                FString NumericPart = Parameter.RawValue;
+                const int32 ExpressionMarker = NumericPart.Find(TEXT("*"));
+                if (ExpressionMarker != INDEX_NONE) NumericPart.LeftInline(ExpressionMarker);
+                NumericPart.TrimStartAndEndInline();
+                float Value = 0.0f;
+                if (!FDefaultValueHelper::ParseFloat(*NumericPart, Value)) return false;
+                if (Parameter.UnitName.Equals(TEXT("bar"), ESearchCase::IgnoreCase)) Value *= 100.0f;
+                else if (Parameter.UnitName.Equals(TEXT("psi"), ESearchCase::IgnoreCase)) Value *= 6.894757f;
+                OutValue = FMath::Max(0.0f, Value);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    bool TryReadIntegerArrayParameter(const FEngineSimulatorScriptAnalysis& Analysis, const FString& Name, TArray<int32>& OutValues)
+    {
+        for (const FEngineSimulatorScriptParameter& Parameter : Analysis.Parameters)
+        {
+            if (!Parameter.ParameterName.Equals(Name, ESearchCase::IgnoreCase)) continue;
+            FString List = Parameter.RawValue;
+            List.TrimStartAndEndInline();
+            if (List.StartsWith(TEXT("[")) && List.EndsWith(TEXT("]")))
+            {
+                List = List.Mid(1, List.Len() - 2);
+            }
+            TArray<FString> Tokens;
+            List.ParseIntoArray(Tokens, TEXT(","), true);
+            if (Tokens.Num() == 0) return false;
+            TArray<int32> Parsed;
+            for (FString Token : Tokens)
+            {
+                Token.TrimStartAndEndInline();
+                int32 Value = 0;
+                if (!FDefaultValueHelper::ParseInt(*Token, Value)) return false;
+                Parsed.Add(Value);
+            }
+            OutValues = MoveTemp(Parsed);
+            return true;
+        }
+        return false;
+    }
+
     FString ResolveSourceScript(const UVehicleDataAsset& Asset, const FString& RuntimeRoot)
     {
         if (FPaths::FileExists(Asset.EngineSimulatorScriptFile)) return Asset.EngineSimulatorScriptFile;
@@ -183,6 +233,16 @@ FEngineSimulatorExportResult UEngineSimulatorIntegrationService::ExportForReview
     VehicleAsset->KsRacingEngineAudio.Warnings.Append(Analysis.Warnings);
     VehicleAsset->KsRacingEngineAudio.Warnings.Append(Analysis.UnsupportedParameters);
     VehicleAsset->KsRacingEngineAudio.Warnings.Add(TEXT("This is parsed Engine Simulator parameter data; it is not generated audio and does not replace Engine Simulator audio output."));
+    TArray<int32> ParsedFiringOrder;
+    if (TryReadIntegerArrayParameter(Analysis, TEXT("firing_order"), ParsedFiringOrder))
+        VehicleAsset->KsRacingEngineAudio.FiringOrder = ParsedFiringOrder;
+    float ParsedTurboValue = 0.0f;
+    TArray<FString> TurboInertiaNames = { TEXT("turbo_inertia"), TEXT("turbine_inertia") };
+    if (TryReadScalarParameter(Analysis, TurboInertiaNames, ParsedTurboValue))
+        VehicleAsset->KsRacingEngineAudio.TurboInertia = ParsedTurboValue;
+    TArray<FString> TurboBoostNames = { TEXT("turbo_maximum_boost_kpa"), TEXT("maximum_boost_kpa") };
+    if (TryReadScalarParameter(Analysis, TurboBoostNames, ParsedTurboValue))
+        VehicleAsset->KsRacingEngineAudio.TurboMaximumBoostKpa = ParsedTurboValue;
     TArray<FString> ExhaustLengthNames = { TEXT("exhaust_primary_length"), TEXT("exhaust_length"), TEXT("primary_length") };
     TArray<FString> ExhaustDiameterNames = { TEXT("exhaust_primary_diameter"), TEXT("exhaust_diameter"), TEXT("primary_diameter") };
     TArray<FString> IntakeLengthNames = { TEXT("intake_length"), TEXT("intake_runner_length") };
