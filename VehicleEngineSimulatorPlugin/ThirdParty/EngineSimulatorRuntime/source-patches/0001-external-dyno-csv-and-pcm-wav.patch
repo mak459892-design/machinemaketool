@@ -1,0 +1,157 @@
+diff --git a/include/engine_sim_application.h b/include/engine_sim_application.h
+index d7462cd..4ed52c9 100644
+--- a/include/engine_sim_application.h
++++ b/include/engine_sim_application.h
+@@ -27,6 +27,8 @@
+ #include "dtv.h"
+ 
+ #include <vector>
++#include <fstream>
++#include <cstdint>
+ 
+ class EngineSimApplication {
+     private:
+@@ -164,6 +166,15 @@ class EngineSimApplication {
+         int m_screenResolutionIndex;
+         bool m_recording;
+ 
++        std::ofstream m_externalAudioFile;
++        std::ofstream m_externalDynoFile;
++        std::string m_externalOutputDirectory;
++        std::uint32_t m_externalAudioBytes = 0;
++        double m_externalLastDynoRpm = -1.0;
++
++        void initializeExternalOutputs();
++        void finalizeExternalOutputs();
++
+         ysVector m_background;
+         ysVector m_foreground;
+         ysVector m_shadow;
+diff --git a/src/engine_sim_application.cpp b/src/engine_sim_application.cpp
+index 3a47b33..32bd0c6 100644
+--- a/src/engine_sim_application.cpp
++++ b/src/engine_sim_application.cpp
+@@ -19,6 +19,10 @@
+ #include <chrono>
+ #include <stdlib.h>
+ #include <sstream>
++#include <filesystem>
++#include <cstdlib>
++#include <cstring>
++#include <cmath>
+ 
+ #if ATG_ENGINE_SIM_DISCORD_ENABLED
+ #include "../discord/Discord.h"
+@@ -26,6 +30,38 @@
+ 
+ std::string EngineSimApplication::s_buildVersion = "0.1.12a";
+ 
++namespace {
++    void WriteLe16(std::ofstream& File, std::uint16_t Value) {
++        const char Bytes[2] = { static_cast<char>(Value & 0xff), static_cast<char>((Value >> 8) & 0xff) };
++        File.write(Bytes, sizeof(Bytes));
++    }
++
++    void WriteLe32(std::ofstream& File, std::uint32_t Value) {
++        const char Bytes[4] = {
++            static_cast<char>(Value & 0xff), static_cast<char>((Value >> 8) & 0xff),
++            static_cast<char>((Value >> 16) & 0xff), static_cast<char>((Value >> 24) & 0xff)
++        };
++        File.write(Bytes, sizeof(Bytes));
++    }
++
++    void WriteWavHeader(std::ofstream& File, std::uint32_t DataBytes) {
++        File.seekp(0, std::ios::beg);
++        File.write("RIFF", 4);
++        WriteLe32(File, 36 + DataBytes);
++        File.write("WAVEfmt ", 8);
++        WriteLe32(File, 16);
++        WriteLe16(File, 1);       // PCM
++        WriteLe16(File, 1);       // mono; readAudioOutput returns the mixed mono stream
++        WriteLe32(File, 44100);
++        WriteLe32(File, 44100 * 2);
++        WriteLe16(File, 2);
++        WriteLe16(File, 16);
++        File.write("data", 4);
++        WriteLe32(File, DataBytes);
++        File.seekp(0, std::ios::end);
++    }
++}
++
+ EngineSimApplication::EngineSimApplication() {
+     m_assetPath = "";
+ 
+@@ -34,6 +70,7 @@ EngineSimApplication::EngineSimApplication() {
+ 
+     m_paused = false;
+     m_recording = false;
++    initializeExternalOutputs();
+     m_screenResolutionIndex = 0;
+     for (int i = 0; i < ScreenResolutionHistoryLength; ++i) {
+         m_screenResolution[i][0] = m_screenResolution[i][1] = 0;
+@@ -286,6 +323,22 @@ void EngineSimApplication::process(float frame_dt) {
+         m_oscillatorSampleOffset = (m_oscillatorSampleOffset + 1) % (44100 / 10);
+     }
+ 
++    if (m_externalAudioFile.is_open() && readSamples > 0) {
++        m_externalAudioFile.write(reinterpret_cast<const char *>(samples), readSamples * static_cast<int>(sizeof(std::int16_t)));
++        m_externalAudioBytes += readSamples * static_cast<std::uint32_t>(sizeof(std::int16_t));
++    }
++
++    if (m_externalDynoFile.is_open() && m_simulator->m_dyno.m_enabled) {
++        const double rpm = units::toRpm(m_dynoSpeed);
++        if (m_externalLastDynoRpm < 0.0 || std::abs(rpm - m_externalLastDynoRpm) >= 1.0) {
++            const double torqueNm = units::convert(m_simulator->getFilteredDynoTorque(), units::Nm);
++            const double powerKw = units::convert(m_simulator->getDynoPower(), units::kW);
++            m_externalDynoFile << rpm << ',' << torqueNm << ',' << powerKw << '\n';
++            m_externalDynoFile.flush();
++            m_externalLastDynoRpm = rpm;
++        }
++    }
++
+     delete[] samples;
+ 
+     if (readSamples > 0) {
+@@ -422,6 +475,7 @@ void EngineSimApplication::run() {
+ }
+ 
+ void EngineSimApplication::destroy() {
++    finalizeExternalOutputs();
+     m_shaderSet.Destroy();
+ 
+     m_engine.GetDevice()->DestroyGPUBuffer(m_geometryVertexBuffer);
+@@ -1134,3 +1188,34 @@ void EngineSimApplication::recordFrame() {
+     m_encoder.submitFrame();
+ #endif /* ATG_ENGINE_SIM_VIDEO_CAPTURE */
+ }
++
++
++void EngineSimApplication::initializeExternalOutputs() {
++    const char *OutputDirectory = std::getenv("KSRACING_ENGINE_SIM_OUTPUT_DIR");
++    if (OutputDirectory == nullptr || OutputDirectory[0] == '\0') return;
++    m_externalOutputDirectory = OutputDirectory;
++    std::filesystem::create_directories(m_externalOutputDirectory);
++
++    const std::string AudioPath = m_externalOutputDirectory + "/engine_sim_audio.wav";
++    const std::string DynoPath = m_externalOutputDirectory + "/engine_sim_dyno.csv";
++    m_externalAudioFile.open(AudioPath, std::ios::binary | std::ios::trunc);
++    if (m_externalAudioFile.is_open()) {
++        WriteWavHeader(m_externalAudioFile, 0);
++    }
++    m_externalDynoFile.open(DynoPath, std::ios::out | std::ios::trunc);
++    if (m_externalDynoFile.is_open()) {
++        m_externalDynoFile << "rpm,torque_nm,power_kw\n";
++        m_externalDynoFile.flush();
++    }
++}
++
++void EngineSimApplication::finalizeExternalOutputs() {
++    if (m_externalAudioFile.is_open()) {
++        WriteWavHeader(m_externalAudioFile, m_externalAudioBytes);
++        m_externalAudioFile.close();
++    }
++    if (m_externalDynoFile.is_open()) {
++        m_externalDynoFile.flush();
++        m_externalDynoFile.close();
++    }
++}
