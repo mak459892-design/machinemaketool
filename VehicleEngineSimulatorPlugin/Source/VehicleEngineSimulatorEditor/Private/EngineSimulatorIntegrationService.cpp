@@ -120,6 +120,34 @@ namespace
         return false;
     }
 
+    void ExtractImpulseResponseFiles(const FString& Source, TArray<FString>& OutFiles)
+    {
+        OutFiles.Reset();
+        int32 SearchPosition = 0;
+        while (SearchPosition < Source.Len())
+        {
+            const int32 CallPosition = Source.Find(TEXT("impulse_response"), ESearchCase::IgnoreCase, ESearchDir::FromStart, SearchPosition);
+            if (CallPosition == INDEX_NONE) break;
+            const int32 CallEnd = Source.Find(TEXT(")"), ESearchCase::IgnoreCase, ESearchDir::FromStart, CallPosition);
+            if (CallEnd == INDEX_NONE) break;
+            const int32 FilenamePosition = Source.Find(TEXT("filename:"), ESearchCase::IgnoreCase, ESearchDir::FromStart, CallPosition);
+            if (FilenamePosition != INDEX_NONE && FilenamePosition < CallEnd)
+            {
+                const int32 QuoteStart = Source.Find(TEXT("\""), ESearchCase::CaseSensitive, ESearchDir::FromStart, FilenamePosition);
+                if (QuoteStart != INDEX_NONE && QuoteStart < CallEnd)
+                {
+                    const int32 QuoteEnd = Source.Find(TEXT("\""), ESearchCase::CaseSensitive, ESearchDir::FromStart, QuoteStart + 1);
+                    if (QuoteEnd != INDEX_NONE && QuoteEnd <= CallEnd)
+                    {
+                        const FString FileName = Source.Mid(QuoteStart + 1, QuoteEnd - QuoteStart - 1);
+                        if (!FileName.IsEmpty()) OutFiles.AddUnique(FileName);
+                    }
+                }
+            }
+            SearchPosition = CallEnd + 1;
+        }
+    }
+
     FString ResolveSourceScript(const UVehicleDataAsset& Asset, const FString& RuntimeRoot)
     {
         if (FPaths::FileExists(Asset.EngineSimulatorScriptFile)) return Asset.EngineSimulatorScriptFile;
@@ -233,6 +261,9 @@ FEngineSimulatorExportResult UEngineSimulatorIntegrationService::ExportForReview
     VehicleAsset->KsRacingEngineAudio.Warnings.Append(Analysis.Warnings);
     VehicleAsset->KsRacingEngineAudio.Warnings.Append(Analysis.UnsupportedParameters);
     VehicleAsset->KsRacingEngineAudio.Warnings.Add(TEXT("This is parsed Engine Simulator parameter data; it is not generated audio and does not replace Engine Simulator audio output."));
+    ExtractImpulseResponseFiles(Source, VehicleAsset->KsRacingEngineAudio.EngineSimulatorImpulseResponseFiles);
+    if (VehicleAsset->KsRacingEngineAudio.EngineSimulatorImpulseResponseFiles.Num() > 0)
+        Result.SupportedParameters.Add(TEXT("audio impulse response references"));
     TArray<int32> ParsedFiringOrder;
     if (TryReadIntegerArrayParameter(Analysis, TEXT("firing_order"), ParsedFiringOrder))
         VehicleAsset->KsRacingEngineAudio.FiringOrder = ParsedFiringOrder;
