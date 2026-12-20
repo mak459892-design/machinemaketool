@@ -68,6 +68,24 @@ struct FEngineSimulatorRuntimeStatus
     TArray<FString> Warnings;
 };
 
+USTRUCT(BlueprintType)
+struct FEngineSimulatorAudioImportResult
+{
+    GENERATED_BODY()
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Simulator")
+    bool bSucceeded = false;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Simulator")
+    TArray<FString> ImportedAssetPaths;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Simulator")
+    TArray<FString> Warnings;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Engine Simulator")
+    TArray<FString> Errors;
+};
+
 UCLASS()
 class VEHICLEENGINESIMULATOREDITOR_API UEngineSimulatorIntegrationService : public UObject
 {
@@ -93,4 +111,10 @@ public:
     static bool TerminateEngineSimulator(FString& OutError);
 
     static bool ImportEngineSimulatorResultCsv(UVehicleDataAsset* VehicleAsset, const FString& CsvFile, FString& OutError);
+
+    UFUNCTION(BlueprintCallable, Category="Engine Simulator")
+    static bool ImportLatestEngineSimulatorResult(UVehicleDataAsset* VehicleAsset, const FString& SearchRoot, FString& OutError);
+
+    UFUNCTION(BlueprintCallable, Category="Engine Simulator")
+    static FEngineSimulatorAudioImportResult ImportEngineSimulatorAudioAssets(UVehicleDataAsset* VehicleAsset, const FString& DestinationFolder);
 };

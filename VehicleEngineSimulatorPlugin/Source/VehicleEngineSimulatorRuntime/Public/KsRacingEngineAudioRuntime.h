@@ -58,6 +58,9 @@ struct FKsRacingEngineAudioData
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="KsRacing Audio")
     TArray<FString> EngineSimulatorImpulseResponseFiles;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="KsRacing Audio")
+    TArray<FString> ImportedSoundWaveAssetPaths;
 };
 
 USTRUCT(BlueprintType)

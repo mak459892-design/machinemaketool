@@ -30,13 +30,13 @@ for needle in ("AnalyzeScriptText", "HasParameter", "bSyntaxValid", "Unsupported
     assert needle in analyzer_h or needle in analyzer_cpp, needle
 for needle in ("ImportCsvText", "ApplyToAsset", "torque_nm", "power_kw", "bPowerColumnIgnoredAndRecomputed"):
     assert needle in importer_h or needle in importer_cpp, needle
-for needle in ("engine_simulator_settings", "compression_ratio", "engine_simulator_sync_state", "engine_simulator_analysis_hash", "engine_simulator_analysis_unsupported_parameters", "engine_simulator_result_import_path"):
+for needle in ("engine_simulator_settings", "compression_ratio", "engine_simulator_sync_state", "engine_simulator_analysis_hash", "engine_simulator_analysis_unsupported_parameters", "engine_simulator_result_import_path", "imported_sound_wave_asset_paths"):
     assert needle in export, needle
-for needle in ("ExportForReview", "SaveReviewCopy", "OpenInEngineSimulator", "GetRuntimeStatus", "ReloadLatestReview", "TerminateEngineSimulator", "ImportEngineSimulatorResultCsv"):
+for needle in ("ExportForReview", "SaveReviewCopy", "OpenInEngineSimulator", "GetRuntimeStatus", "ReloadLatestReview", "TerminateEngineSimulator", "ImportEngineSimulatorResultCsv", "ImportLatestEngineSimulatorResult", "ImportEngineSimulatorAudioAssets"):
     assert needle in header and needle in source, needle
-for needle in ("main.mr", "CopyDirectoryContents", "FindFilesRecursive", "CreateProc", "TerminateProc", "UnsupportedParameters", "compression_ratio", "GReviewDirectory", "ProcessState", "AnalyzeScriptText", "syntax validation failed"):
+for needle in ("main.mr", "CopyDirectoryContents", "FindFilesRecursive", "CreateProc", "TerminateProc", "UnsupportedParameters", "compression_ratio", "GReviewDirectory", "ProcessState", "AnalyzeScriptText", "syntax validation failed", "ImportAssets", "EngineSimulatorImpulseResponseFiles"):
     assert needle in source, needle
-for needle in ("Engine Simulatorで開く", "現在の設定を書き出す", "最新設定で再読み込み", "確認用ファイルを保存", "Engine Simulatorの終了", "Engine Simulator計算CSVを取り込む"):
+for needle in ("Engine Simulatorで開く", "現在の設定を書き出す", "最新設定で再読み込み", "確認用ファイルを保存", "Engine Simulatorの終了", "Engine Simulator計算CSVを取り込む", "最新のEngine Simulator計算結果を自動取込", "Engine Simulator WAVをSoundWave化"):
     assert needle in toolkit, needle
 assert "formal asset unchanged" in source
 assert "GetBundledRuntimeRoot" in source

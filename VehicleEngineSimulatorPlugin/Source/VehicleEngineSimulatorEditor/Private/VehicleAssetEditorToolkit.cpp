@@ -147,6 +147,24 @@ TSharedRef<SDockTab> FVehicleAssetEditorToolkit::SpawnMainTab(const FSpawnTabArg
                         }
                         return FReply::Handled();
                     })]]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
+                [SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 4, 0)
+                    [SNew(SButton).Text(LOCTEXT("AutoImportEngineSimulatorResult", "最新のEngine Simulator計算結果を自動取込")).OnClicked_Lambda([this]()
+                    {
+                        FString Error;
+                        if (!UEngineSimulatorIntegrationService::ImportLatestEngineSimulatorResult(EditingAsset, FString(), Error))
+                            UE_LOG(LogTemp, Warning, TEXT("Engine Simulator automatic result import: %s"), *Error);
+                        return FReply::Handled();
+                    })]
+                    + SHorizontalBox::Slot().AutoWidth()
+                    [SNew(SButton).Text(LOCTEXT("ImportEngineSimulatorAudio", "Engine Simulator WAVをSoundWave化")).OnClicked_Lambda([this]()
+                    {
+                        const FEngineSimulatorAudioImportResult Result = UEngineSimulatorIntegrationService::ImportEngineSimulatorAudioAssets(EditingAsset, TEXT("/Game/EngineSimulatorAudio"));
+                        if (!Result.bSucceeded)
+                            UE_LOG(LogTemp, Warning, TEXT("Engine Simulator audio import: %s"), *FString::Join(Result.Errors, TEXT("; ")));
+                        return FReply::Handled();
+                    })]]
                 + SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 4)
                 [SNew(STextBlock).Text_Lambda([this]()
                 {

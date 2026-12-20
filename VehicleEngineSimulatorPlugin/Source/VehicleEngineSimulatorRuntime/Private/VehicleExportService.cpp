@@ -51,6 +51,10 @@ bool FVehicleExportService::ExportJson(const UVehicleDataAsset& Asset, const FVe
     for (const FString& FileName : Asset.KsRacingEngineAudio.EngineSimulatorImpulseResponseFiles)
         ImpulseResponseFiles.Add(MakeShared<FJsonValueString>(FileName));
     Audio->SetArrayField(TEXT("engine_simulator_impulse_response_files"), ImpulseResponseFiles);
+    TArray<TSharedPtr<FJsonValue>> ImportedSoundWaveAssets;
+    for (const FString& AssetPath : Asset.KsRacingEngineAudio.ImportedSoundWaveAssetPaths)
+        ImportedSoundWaveAssets.Add(MakeShared<FJsonValueString>(AssetPath));
+    Audio->SetArrayField(TEXT("imported_sound_wave_asset_paths"), ImportedSoundWaveAssets);
     Root->SetObjectField(TEXT("ksracing_engine_audio"), Audio);
     TSharedPtr<FJsonObject> EngineSettings = MakeShared<FJsonObject>();
     EngineSettings->SetStringField(TEXT("name"), Asset.EngineSimulatorSettings.EngineName);

@@ -1,12 +1,16 @@
 #include "EngineSimulatorIntegrationService.h"
 #include "EngineSimulatorBridge.h"
 
+#include "AssetToolsModule.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformProcess.h"
+#include "IAssetTools.h"
+#include "Sound/SoundWave.h"
 #include "Misc/DateTime.h"
 #include "Misc/DefaultValueHelper.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Modules/ModuleManager.h"
 #include "Interfaces/IPluginManager.h"
 
 namespace
@@ -538,4 +542,135 @@ bool UEngineSimulatorIntegrationService::ImportEngineSimulatorResultCsv(UVehicle
     VehicleAsset->EngineSimulatorResultImportUtc = FDateTime::UtcNow().ToIso8601();
     VehicleAsset->MarkPackageDirty();
     return true;
+}
+
+bool UEngineSimulatorIntegrationService::ImportLatestEngineSimulatorResult(UVehicleDataAsset* VehicleAsset, const FString& SearchRoot, FString& OutError)
+{
+    OutError.Reset();
+    if (!VehicleAsset)
+    {
+        OutError = TEXT("VehicleDataAsset is null.");
+        return false;
+    }
+    const FString Root = SearchRoot.IsEmpty() ? GStageRoot : SearchRoot;
+    if (Root.IsEmpty() || !FPaths::DirectoryExists(Root))
+    {
+        OutError = TEXT("Engine Simulator output search root does not exist.");
+        return false;
+    }
+
+    TArray<FString> CsvFiles;
+    IFileManager::Get().FindFilesRecursive(CsvFiles, *Root, TEXT("*.csv"), true, false);
+    CsvFiles.Sort([&](const FString& A, const FString& B)
+    {
+        return IFileManager::Get().GetTimeStamp(A) > IFileManager::Get().GetTimeStamp(B);
+    });
+    TArray<FString> CandidateErrors;
+    for (const FString& CsvFile : CsvFiles)
+    {
+        FString CsvText;
+        if (!FFileHelper::LoadFileToString(CsvText, *CsvFile)) continue;
+        const FEngineOutputImportResult ImportResult = FEngineSimulatorResultImporter::ImportCsvText(CsvText);
+        if (!ImportResult.bSucceeded)
+        {
+            CandidateErrors.Append(ImportResult.Errors);
+            continue;
+        }
+        if (!FEngineSimulatorResultImporter::ApplyToAsset(*VehicleAsset, ImportResult, OutError)) return false;
+        VehicleAsset->EngineSimulatorResultImportPath = CsvFile;
+        VehicleAsset->EngineSimulatorResultImportUtc = FDateTime::UtcNow().ToIso8601();
+        VehicleAsset->EngineSimulatorSyncState = TEXT("Engine Simulator calculated output auto-detected and imported");
+        VehicleAsset->MarkPackageDirty();
+        return true;
+    }
+    OutError = CandidateErrors.Num() > 0
+        ? FString::Printf(TEXT("No valid Engine Simulator result CSV was found. Candidate errors: %s"), *FString::Join(CandidateErrors, TEXT("; ")))
+        : TEXT("No CSV files were found in the Engine Simulator output directory.");
+    return false;
+}
+
+FEngineSimulatorAudioImportResult UEngineSimulatorIntegrationService::ImportEngineSimulatorAudioAssets(UVehicleDataAsset* VehicleAsset, const FString& DestinationFolder)
+{
+    FEngineSimulatorAudioImportResult Result;
+    if (!VehicleAsset)
+    {
+        Result.Errors.Add(TEXT("VehicleDataAsset is null."));
+        return Result;
+    }
+    if (DestinationFolder.IsEmpty() || !DestinationFolder.StartsWith(TEXT("/Game/")))
+    {
+        Result.Errors.Add(TEXT("DestinationFolder must be a valid Unreal content path beginning with /Game/."));
+        return Result;
+    }
+    if (!FModuleManager::Get().IsModuleLoaded(TEXT("AssetTools")))
+    {
+        Result.Errors.Add(TEXT("Unreal AssetTools subsystem is unavailable."));
+        return Result;
+    }
+
+    FString RuntimeRoot = VehicleAsset->EngineSimulatorRuntimeRoot;
+    if (!FPaths::DirectoryExists(RuntimeRoot)) RuntimeRoot = GetBundledRuntimeRoot();
+    if (!FPaths::DirectoryExists(RuntimeRoot))
+    {
+        Result.Errors.Add(TEXT("Engine Simulator Runtime root was not found."));
+        return Result;
+    }
+
+    TArray<FString> SourceFiles;
+    for (const FString& RelativeFile : VehicleAsset->KsRacingEngineAudio.EngineSimulatorImpulseResponseFiles)
+    {
+        if (!RelativeFile.EndsWith(TEXT(".wav"), ESearchCase::IgnoreCase))
+        {
+            Result.Warnings.Add(FString::Printf(TEXT("Skipped non-WAV Engine Simulator audio reference: %s"), *RelativeFile));
+            continue;
+        }
+        const TArray<FString> Candidates = {
+            FPaths::Combine(RuntimeRoot, TEXT("es"), TEXT("sound-library"), RelativeFile),
+            FPaths::Combine(RuntimeRoot, TEXT("assets"), TEXT("sound-library"), RelativeFile)
+        };
+        FString ResolvedFile;
+        for (const FString& Candidate : Candidates)
+        {
+            if (FPaths::FileExists(Candidate))
+            {
+                ResolvedFile = Candidate;
+                break;
+            }
+        }
+        if (ResolvedFile.IsEmpty())
+        {
+            Result.Warnings.Add(FString::Printf(TEXT("Engine Simulator WAV reference was not found: %s"), *RelativeFile));
+            continue;
+        }
+        SourceFiles.AddUnique(ResolvedFile);
+    }
+    if (SourceFiles.Num() == 0)
+    {
+        Result.Errors.Add(TEXT("No referenced Engine Simulator WAV files were found to import."));
+        return Result;
+    }
+
+    const TArray<UObject*> ImportedObjects = FModuleManager::GetModuleChecked<FAssetToolsModule>(TEXT("AssetTools")).Get().ImportAssets(SourceFiles, DestinationFolder, nullptr, true);
+    for (UObject* ImportedObject : ImportedObjects)
+    {
+        if (!ImportedObject) continue;
+        if (!ImportedObject->IsA<USoundWave>())
+        {
+            Result.Warnings.Add(FString::Printf(TEXT("Imported object is not a SoundWave and was not associated: %s"), *ImportedObject->GetPathName()));
+            continue;
+        }
+        const FString AssetPath = ImportedObject->GetPathName();
+        Result.ImportedAssetPaths.AddUnique(AssetPath);
+        VehicleAsset->KsRacingEngineAudio.ImportedSoundWaveAssetPaths.AddUnique(AssetPath);
+    }
+    if (Result.ImportedAssetPaths.Num() == 0)
+    {
+        Result.Errors.Add(TEXT("Unreal AssetTools imported no SoundWave assets."));
+        return Result;
+    }
+    VehicleAsset->Modify();
+    VehicleAsset->KsRacingEngineAudio.Warnings.Add(TEXT("SoundWave assets were imported from Engine Simulator WAV references; this does not prove Engine Simulator generated audio output."));
+    VehicleAsset->MarkPackageDirty();
+    Result.bSucceeded = true;
+    return Result;
 }
